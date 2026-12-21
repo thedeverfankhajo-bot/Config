@@ -18,7 +18,7 @@ The repository already has a working two-backend design, WaterdogPE, a custom Ne
 
 ## Security and operations requirements
 
-- Unauthenticated Lobby users may execute only `/login` and `/register`.
+- Unauthenticated Lobby users may execute only NetworkSuite-owned `/login` and `/register` commands. Command labels are resolved through PocketMine's command map before applying the allow-list, so aliases cannot bypass it.
 - Xbox Live authentication remains OFF by default and the offline identity risk is stated prominently.
 - Backends remain loopback-only; only proxy transport ports are exposed.
 - Third-party plugins remain version- and SHA-256-pinned.

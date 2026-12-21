@@ -10,7 +10,8 @@ use pocketmine\event\block\BlockBreakEvent;
 use pocketmine\event\block\BlockPlaceEvent;
 use pocketmine\event\entity\EntityDamageEvent;
 use pocketmine\event\player\PlayerChatEvent;
-use pocketmine\event\player\PlayerCommandPreprocessEvent;
+use pocketmine\command\PluginOwned;
+use pocketmine\event\server\CommandEvent;
 use pocketmine\event\player\PlayerDropItemEvent;
 use pocketmine\event\player\PlayerInteractEvent;
 use pocketmine\event\player\PlayerJoinEvent;
@@ -278,15 +279,24 @@ final class NetworkSuite extends PluginBase implements Listener{
         }
     }
 
-    public function onCommandPreprocess(PlayerCommandPreprocessEvent $event) : void{
-        $player = $event->getPlayer();
-        if($this->mode !== "lobby" || $this->isAuthenticated($player)){
+    public function onServerCommandEvent(CommandEvent $event) : void{
+        $player = $event->getSender();
+        if(!$player instanceof Player || $this->mode !== "lobby" || $this->isAuthenticated($player)){
             return;
         }
-        if(AuthCommandPolicy::allowsUnauthenticatedCommand($event->getMessage())){
+
+        // Resolve aliases through PocketMine's command map before checking the primary command label.
+        $tokens = preg_split('/\\s+/', trim($event->getCommand()), 2);
+        $label = strtolower($tokens[0] ?? "");
+        $command = $label !== "" ? $this->getServer()->getCommandMap()->getCommand($label) : null;
+
+        if($command instanceof PluginOwned &&
+            $command->getOwningPlugin() === $this &&
+            AuthCommandPolicy::allowsUnauthenticatedCommand($command->getLabel())){
             return;
         }
-        $event->setCancelled();
+
+        $event->cancel();
         $player->sendMessage("§cPlease register or log in before using commands.");
     }
 

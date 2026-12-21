@@ -40,7 +40,7 @@
 
 - [ ] Test allowed `/login` and `/register` (case-insensitive, optional whitespace/arguments).
 - [ ] Test rejection of `/help`, `/plugins`, `/transfer`, `//login`, `/login2`, plain text and empty input.
-- [ ] Invoke the policy from `PlayerCommandPreprocessEvent` only for unauthenticated players on Lobby.
+- [ ] Invoke the policy from `CommandEvent` only for unauthenticated Lobby players, resolving aliases through the command map and requiring NetworkSuite ownership.
 - [ ] Run `php tests/AuthCommandPolicyTest.php` and `php -l` on changed PHP files.
 
 ### Task 2: Make the command policy a CI requirement
