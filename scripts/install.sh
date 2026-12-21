@@ -141,8 +141,6 @@ echo "Installing MultiWorld on the roleplay node..."
 download_plugin MultiWorld "$ROOT/roleplay/plugins/MultiWorld.phar"
 # Both third-party plugin hashes are checked inside download_plugin().
 
-cp "$REPO_ROOT/config/lobby/network-suite.yml" "$ROOT/lobby/plugins/NetworkSuite/config.yml"
-cp "$REPO_ROOT/config/roleplay/network-suite.yml" "$ROOT/roleplay/plugins/NetworkSuite/config.yml"
 write_properties "$ROOT/lobby" 19133 "Bedrock Network | Lobby" 2 0
 write_properties "$ROOT/roleplay" 19134 "Bedrock Network | Roleplay" 0 1
 
@@ -182,6 +180,12 @@ chmod +x "$ROOT/proxy/start.sh"
 echo "Generating PocketMine default config files (first start/clean stop)..."
 bootstrap_node "$ROOT/lobby"
 bootstrap_node "$ROOT/roleplay"
+
+# PMMP reads plugin configuration from plugin_data/<PluginName>/config.yml,
+# not from the source plugin directory. Override the defaults generated at bootstrap.
+mkdir -p "$ROOT/lobby/plugin_data/NetworkSuite" "$ROOT/roleplay/plugin_data/NetworkSuite"
+cp "$REPO_ROOT/config/lobby/network-suite.yml" "$ROOT/lobby/plugin_data/NetworkSuite/config.yml"
+cp "$REPO_ROOT/config/roleplay/network-suite.yml" "$ROOT/roleplay/plugin_data/NetworkSuite/config.yml"
 
 echo "Applying proxy-backend security settings..."
 bash "$REPO_ROOT/scripts/secure-downstreams.sh" "$ROOT"
