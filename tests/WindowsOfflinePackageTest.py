@@ -32,7 +32,7 @@ def main() -> None:
     required_launcher = (
         'Join-Path $Root "tools\\java\\bin\\java.exe"',
         "Get-Command java.exe -ErrorAction Stop",
-        "$javaExe -version",
+        "& $javaExe -version",
     )
     for token in required_launcher:
         if token not in LAUNCHER:
