@@ -72,6 +72,19 @@ def main() -> None:
             fail(f"Missing installer: {path.name}")
         installer_text.append(path.read_text(encoding="utf-8"))
 
+    manifest_text = MANIFEST.read_text(encoding="utf-8")
+    waterdog_source = "https://github.com/WaterdogPE/WaterdogPE/releases/download/latest/Waterdog.jar"
+    waterdog_sha256 = "b62e4984052018b9d18d7cadf338280188bdaef1540123032230e893d7625d33"
+    if waterdog_source not in manifest_text or waterdog_sha256 not in manifest_text:
+        fail("Waterdog release URL and SHA-256 must be pinned in the manifest")
+    for path, content in zip(INSTALLERS, installer_text):
+        if waterdog_source not in content or waterdog_sha256 not in content:
+            fail(f"Waterdog release URL/SHA-256 pin is missing from {path.name}")
+    if "--retry-all-errors" not in installer_text[0]:
+        fail("Linux Waterdog download must retry transient HTTP/network errors")
+    if "Invoke-WebRequestWithRetry" not in installer_text[1]:
+        fail("Windows downloads must use the retry helper")
+
     for name, metadata in EXPECTED.items():
         entry = entries[name]
         for field, expected_value in metadata.items():
