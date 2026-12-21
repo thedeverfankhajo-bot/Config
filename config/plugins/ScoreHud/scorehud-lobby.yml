@@ -1,0 +1,17 @@
+scorehud-version: 3
+titles:
+  flicker: false
+  period: 5
+  title: "§l§bBEDROCK NETWORK"
+  lines:
+    - "§l§bBEDROCK NETWORK"
+default-board:
+  - "§l§bBEDROCK NETWORK"
+  - "§7Server: §fLobby"
+  - ""
+  - "§fPlayer: §b{scorehud.name}"
+  - "§fRank: §e{ranksystem.highest_rank}"
+  - "§fOnline: §a{scorehud.online}§7/§a{scorehud.max_online}"
+  - ""
+  - "§7Time: §f{scorehud.time}"
+scoreboards: {}
