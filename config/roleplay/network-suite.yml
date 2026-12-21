@@ -1,4 +1,9 @@
 mode: roleplay
+storage:
+  shared-directory: "__SHARED_NETWORK_DATA__"
+moderation:
+  max-warnings: 4
+  auto-mute-seconds: 21600
 transfer:
   lobby-server: lobby
 roleplay:
