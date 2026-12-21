@@ -7,7 +7,7 @@ A multi-server Bedrock network with two PocketMine API 5-compatible backends and
 - Server core: Axolotl-PM 5.53.0, an API 5-compatible maintained continuation of PocketMine-MP.
 - Target Bedrock client: 1.26.70 (release 5.53.0 published 9 December 2026).
 - Runtime: PHP 8.4 build packaged for PM5, downloaded from the matching Axolotl-PM PHP release.
-- Proxy: latest WaterdogPE release, with its GitHub release SHA-256 digest verified during installation.
+- Proxy: pinned official WaterdogPE Snapshot Build (`latest` release asset), verified against a reviewed SHA-256 digest during installation. A changed upstream artifact fails closed until the pin is updated.
 - Transport: Waterdog dual-stack RakNet + NetherNet. NetherNet is enabled for Bedrock 1.26.60+ clients.
 
 The original PocketMine-MP upstream was archived in July 2026 and its last official release predates current Bedrock clients. This installer therefore does not use the retired get.pmmp.io version API. It pins Axolotl-PM runtime assets and validates their SHA-256 hashes before use.
