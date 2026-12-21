@@ -1,5 +1,5 @@
 # WaterdogPE proxy configuration.
-# Expose only UDP 19132 to the internet. Keep backend ports private.
+# Expose TCP 19132, UDP 19132 and UDP 19135. Keep backend ports private.
 servers:
   lobby:
     address: 127.0.0.1:19133
