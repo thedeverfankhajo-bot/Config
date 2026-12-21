@@ -67,9 +67,52 @@ allow-flight=false
 "@
     Write-Utf8NoBom (Join-Path $node "server.properties") $properties
     $config = if ($Name -eq "lobby") { Get-Content -Raw (Join-Path $RepoRoot "config\lobby\network-suite.yml") } else { Get-Content -Raw (Join-Path $RepoRoot "config\roleplay\network-suite.yml") }
+    $sharedNetworkDir = (Join-Path $Root "shared-data\NetworkSuite").Replace("\", "/")
+    $config = $config.Replace("__SHARED_NETWORK_DATA__", $sharedNetworkDir)
     Write-Utf8NoBom (Join-Path $node "plugin_data\NetworkSuite\config.yml") $config
     Download-Verified "https://plugins.vanillamine.com/get/WDPEPMTransfer" (Join-Path $plugins "WDPEPMTransfer.phar") "256490f35d01930ce7a0c2f71e736de3fa00684c3ee9358fbc9df61315f128d1"
-    if ($Name -eq "roleplay") { Download-Verified "https://plugins.vanillamine.com/get/MultiWorld" (Join-Path $plugins "MultiWorld.phar") "6292a9fb112474a3a1b86ae2146dc63532dad9b2d89a0e31a2d2d19b3cc993e7" }
+    Download-Verified "https://github.com/IvanCraft623/RankSystem/releases/download/1.2.2/RankSystem.phar" (Join-Path $plugins "RankSystem.phar") "125e1abb3399bbce902f3cfa38c2288b4d9615a79651657a3d6d7cff7307c293"
+    Download-Verified "https://plugins.vanillamine.com/get/ScoreHud" (Join-Path $plugins "ScoreHud.phar") "95e9a27f80936b4c7a2d52b30338038cddb882e2496d2f526acf10ae9f13c6f5"
+    Download-Verified "https://plugins.vanillamine.com/get/BadWordBlocker" (Join-Path $plugins "BadWordBlocker.phar") "33147786d00439a1af3de625b55616a4872c80ceda7a547a4958899d21d3a047"
+    Download-Verified "https://plugins.vanillamine.com/get/BanSystem" (Join-Path $plugins "BanSystem.phar") "c4e76f84fda1f6a84f8acb4cc5fbd41753a02dc8ad4680e9a0e4cb02e270bd91"
+    Download-Verified "https://plugins.vanillamine.com/get/FloatingText" (Join-Path $plugins "FloatingText.phar") "6fa940fbd1a262fe35d0817b5d2c248dd83aff1a18c420169f295830d37eaacb"
+    if ($Name -eq "roleplay") {
+        Download-Verified "https://plugins.vanillamine.com/get/MultiWorld" (Join-Path $plugins "MultiWorld.phar") "6292a9fb112474a3a1b86ae2146dc63532dad9b2d89a0e31a2d2d19b3cc993e7"
+        Download-Verified "https://plugins.vanillamine.com/get/ClaimAndProtect" (Join-Path $plugins "ClaimAndProtect.phar") "12ab64d02827c1484508e450ea21b83643b6168110f6316a0a98c4a07fabc812"
+    }
+}
+
+function Prepare-PluginConfigs([string]$Name) {
+    $data = Join-Path (Join-Path $Root $Name) "plugin_data"
+    $shared = Join-Path $Root "shared-data"
+    [IO.Directory]::CreateDirectory((Join-Path $shared "NetworkSuite")) | Out-Null
+    $rankData = Join-Path $data "RankSystem"
+    $scoreData = Join-Path $data "ScoreHud"
+    $badWordData = Join-Path $data "BadWordBlocker"
+    $banData = Join-Path $data "BanSystem"
+    foreach ($directory in @($rankData, $scoreData, $badWordData, $banData)) {
+        [IO.Directory]::CreateDirectory($directory) | Out-Null
+    }
+
+    $rankConfig = Get-Content -Raw (Join-Path $RepoRoot "config\plugins\RankSystem\config.yml")
+    $rankDb = (Join-Path $shared "RankSystem.db").Replace("\", "/")
+    $rankConfig = $rankConfig.Replace("__SHARED_RANK_DB__", $rankDb)
+    Write-Utf8NoBom (Join-Path $rankData "config.yml") $rankConfig
+    Copy-Item (Join-Path $RepoRoot "config\plugins\RankSystem\ranks.yml") (Join-Path $rankData "ranks.yml") -Force
+
+    Copy-Item (Join-Path $RepoRoot "config\plugins\ScoreHud\config.yml") (Join-Path $scoreData "config.yml") -Force
+    $boardFile = if ($Name -eq "lobby") { "scorehud-lobby.yml" } else { "scorehud-roleplay.yml" }
+    Copy-Item (Join-Path (Join-Path $RepoRoot "config\plugins\ScoreHud") $boardFile) (Join-Path $scoreData "scorehud.yml") -Force
+
+    Copy-Item (Join-Path $RepoRoot "config\plugins\BadWordBlocker\config.yml") (Join-Path $badWordData "config.yml") -Force
+    Copy-Item (Join-Path $RepoRoot "config\plugins\BanSystem\config.yml") (Join-Path $banData "config.yml") -Force
+    Copy-Item (Join-Path $RepoRoot "config\plugins\BanSystem\ids.json") (Join-Path $banData "ids.json") -Force
+
+    if ($Name -eq "roleplay") {
+        $claimData = Join-Path $data "ClaimAndProtect"
+        [IO.Directory]::CreateDirectory($claimData) | Out-Null
+        Copy-Item (Join-Path $RepoRoot "config\plugins\ClaimAndProtect\config.yml") (Join-Path $claimData "config.yml") -Force
+    }
 }
 
 function Initialize-Backend([string]$Name) {
@@ -98,6 +141,8 @@ Require-Java
 Write-Host "Installing API 5-compatible PocketMine backends (Axolotl-PM 5.53.0) ..."
 Install-Backend "lobby" 19133 "Bedrock Network | Lobby" 2 0
 Install-Backend "roleplay" 19134 "Bedrock Network | Roleplay" 0 1
+Prepare-PluginConfigs "lobby"
+Prepare-PluginConfigs "roleplay"
 Initialize-Backend "lobby"
 Initialize-Backend "roleplay"
 $proxyDir = Join-Path $Root "proxy"
