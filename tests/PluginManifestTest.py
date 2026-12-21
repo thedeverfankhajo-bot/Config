@@ -20,6 +20,7 @@ EXPECTED = {
     "FloatingText": {"version": "1.0.0", "scope": "[lobby, roleplay]"},
     "WDPEPMTransfer": {"version": "1.0.0", "scope": "[lobby, roleplay]"},
     "MultiWorld": {"version": "2.1.2", "scope": "[roleplay]"},
+    "WorldGuardPlugin": {"version": "3.0.2", "scope": "[roleplay]"},
 }
 
 
@@ -96,7 +97,7 @@ def main() -> None:
         if not source.startswith("https://") or not re.fullmatch(r"[a-f0-9]{64}", digest):
             fail(f"{name} must have an HTTPS source and a 64-character SHA-256 pin")
 
-        if name in {"WDPEPMTransfer", "MultiWorld"}:
+        if name in {"WDPEPMTransfer", "MultiWorld", "WorldGuardPlugin"}:
             for field in ("upstream", "api", "license"):
                 if not entry.get(field):
                     fail(f"{name}.{field} metadata is required")
@@ -107,9 +108,10 @@ def main() -> None:
             if digest not in content:
                 fail(f"{name} SHA-256 pin is missing from {path.name}")
 
-    # MultiWorld belongs only on Roleplay; every other third-party plugin is shared.
-    if entries["MultiWorld"]["scope"] != "[roleplay]":
-        fail("MultiWorld must be installed only on Roleplay")
+    # World management and region protection belong only on Roleplay.
+    for roleplay_only in ("MultiWorld", "WorldGuardPlugin"):
+        if entries[roleplay_only]["scope"] != "[roleplay]":
+            fail(f"{roleplay_only} must be installed only on Roleplay")
 
     rank_config = ROOT / "config" / "plugins" / "RankSystem" / "ranks.yml"
     rank_text = rank_config.read_text(encoding="utf-8")
@@ -122,6 +124,7 @@ def main() -> None:
         "multiworld.command.setspawn",
         "multiworld.command.teleport",
         "multiworld.command.unload",
+        "WorldGuardPlugin.permission",
     )
     for permission in required_world_permissions:
         if f"    - {permission}" not in rank_text:

@@ -52,3 +52,11 @@ plugins:
     api: "5.36.0 - 5.99.0"
     license: "GPL-3.0"
     sha256: "6292a9fb112474a3a1b86ae2146dc63532dad9b2d89a0e31a2d2d19b3cc993e7"
+  WorldGuardPlugin:
+    version: "3.0.2"
+    scope: [roleplay]
+    source: "https://plugins.vanillamine.com/get/WorldGuardPlugin"
+    upstream: "https://github.com/gamegam/WorldGuard"
+    api: "5.0.0 - 5.99.0"
+    license: "MIT"
+    sha256: "6c97024880c1bc259c896c3abd4cf6b36cc56670b635bffa00c927ff98a496e9"

@@ -37,6 +37,8 @@ jobs:
           test -s "$ROOT/lobby/plugins/WDPEPMTransfer.phar"
           test -s "$ROOT/roleplay/plugins/WDPEPMTransfer.phar"
           test -s "$ROOT/roleplay/plugins/MultiWorld.phar"
+          test -s "$ROOT/roleplay/plugins/WorldGuardPlugin.phar"
+          test -s "$ROOT/roleplay/plugin_data/WorldGuardPlugin/config.yml"
 
           test -x "$ROOT/scripts/start-network.sh"
           test -x "$ROOT/scripts/set-xbox-auth.sh"
@@ -132,6 +134,8 @@ jobs:
             "lobby\plugins\WDPEPMTransfer.phar",
             "roleplay\plugins\WDPEPMTransfer.phar",
             "roleplay\plugins\MultiWorld.phar",
+            "roleplay\plugins\WorldGuardPlugin.phar",
+            "roleplay\plugin_data\WorldGuardPlugin\config.yml",
             "scripts\start-network.ps1",
             "scripts\set-xbox-auth.ps1",
             "scripts\configure-nethernet-ip.ps1"
@@ -205,22 +209,59 @@ jobs:
           pattern: bedrock-network-*-x64
           merge-multiple: true
 
-      - name: Verify release assets and 500 MB size limit
+      - name: Create multi-platform offline bundle
         shell: bash
         run: |
           set -Eeuo pipefail
+          cd release-assets
+          cat > MULTI-PLATFORM-README.txt <<'BUNDLE'
+          BEDROCK NETWORK - MULTI-PLATFORM OFFLINE BUNDLE
+
+          This bundle contains both complete platform ZIPs and their SHA-256 files.
+          Extract the Linux ZIP on Linux x86_64 or the Windows ZIP on Windows Server x64.
+          Do not copy one platform's PHP runtime or executable files onto the other OS.
+          Read each platform package's README/repository instructions before starting.
+          BUNDLE
+          zip -0 -q bedrock-network-multi-platform-offline-bundle.zip \
+            bedrock-network-linux-x64.zip \
+            bedrock-network-linux-x64.zip.sha256 \
+            bedrock-network-windows-x64.zip \
+            bedrock-network-windows-x64.zip.sha256 \
+            MULTI-PLATFORM-README.txt
+          sha256sum bedrock-network-multi-platform-offline-bundle.zip > bedrock-network-multi-platform-offline-bundle.zip.sha256
+
+      - name: Verify release assets and 500 MiB aggregate limit
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          archives=(
+            "release-assets/bedrock-network-linux-x64.zip"
+            "release-assets/bedrock-network-windows-x64.zip"
+            "release-assets/bedrock-network-multi-platform-offline-bundle.zip"
+          )
+          total_bytes=0
           for platform in linux windows; do
             archive="release-assets/bedrock-network-$platform-x64.zip"
             checksum="$archive.sha256"
             test -s "$archive"
             test -s "$checksum"
-            size="$(stat -c '%s' "$archive")"
-            if (( size > 500 * 1024 * 1024 )); then
-              echo "Package exceeds the 500 MiB release limit: $archive ($size bytes)" >&2
-              exit 1
-            fi
             (cd release-assets && sha256sum --check "bedrock-network-$platform-x64.zip.sha256")
           done
+          test -s "release-assets/bedrock-network-multi-platform-offline-bundle.zip.sha256"
+          (cd release-assets && sha256sum --check "bedrock-network-multi-platform-offline-bundle.zip.sha256")
+          for archive in "${archives[@]}"; do
+            size="$(stat -c '%s' "$archive")"
+            total_bytes=$((total_bytes + size))
+            if (( size > 500 * 1024 * 1024 )); then
+              echo "Archive exceeds the 500 MiB per-file limit: $archive ($size bytes)" >&2
+              exit 1
+            fi
+          done
+          if (( total_bytes > 500 * 1024 * 1024 )); then
+            echo "Combined ZIP payload exceeds 500 MiB: $total_bytes bytes" >&2
+            exit 1
+          fi
+          echo "Verified aggregate release ZIP payload: $total_bytes bytes ($((total_bytes / 1024 / 1024)) MiB)."
 
       - name: Create or refresh the downloadable GitHub Release
         env:
@@ -234,14 +275,16 @@ jobs:
             "release-assets/bedrock-network-linux-x64.zip.sha256"
             "release-assets/bedrock-network-windows-x64.zip"
             "release-assets/bedrock-network-windows-x64.zip.sha256"
+            "release-assets/bedrock-network-multi-platform-offline-bundle.zip"
+            "release-assets/bedrock-network-multi-platform-offline-bundle.zip.sha256"
           )
           notes="$RUNNER_TEMP/bedrock-network-release-notes.md"
           cat > "$notes" <<'NOTES'
           ## Bedrock Network — PocketMine API 5
 
-          This release contains complete, checksum-verified Linux x86_64 and Windows Server x64 packages.
+          This release contains complete, checksum-verified Linux x86_64 and Windows Server x64 packages, plus a single-download offline bundle containing both platform ZIPs and their checksums.
 
-          Included: WaterdogPE proxy, Lobby and Roleplay backends, NetworkSuite authentication/economy/roleplay/moderation, pinned plugins, startup/install scripts and network configuration.
+          Included: WaterdogPE proxy, Lobby and Roleplay backends, NetworkSuite authentication/economy/roleplay/moderation, pinned plugins including Roleplay region protection, startup/install scripts and network configuration.
 
           Xbox Live authentication is OFF by default. Offline mode cannot verify ownership of an unused Gamertag; enable Xbox Live authentication before exposing a public production server, or strictly limit privileged roles and monitor first-time registrations.
 
