@@ -205,7 +205,7 @@ The workflow publishes a versioned **GitHub Release** automatically after both o
 - **bedrock-network-linux-x64.zip** — Linux x86_64 VPS.
 - **bedrock-network-windows-x64.zip** — Windows Server x64 VPS; the ZIP itself is targeted at **500 MB decimal** (between 500,000,000 bytes and 500 MiB) and includes the portable Temurin JDK 21, the Microsoft Visual C++ 2015–2022 x64 Redistributable installer, both PocketMine-compatible backends, WaterdogPE, pinned plugins and the network configuration.
 
-The Windows launcher automatically prefers the bundled JDK and falls back to system Java only when using an older/manual installation that does not contain `tools/java`. The Windows archive is stored without outer ZIP compression because PHP/JDK/JAR/PHAR files are already compressed or binary; the companion checksum is always provided. Linux remains a separate, smaller archive. The same platform builds are also kept as GitHub Actions artifacts for 90 days.
+The Windows launcher automatically prefers the bundled JDK and falls back to system Java only when using an older/manual installation that does not contain `tools/java`. The Windows archive is stored without outer ZIP compression because PHP/JDK/JAR/PHAR files are already compressed or binary. Optional JDK jlink inputs are trimmed only as needed for the 500 MB target; the Java runtime modules remain intact. The companion checksum is always provided. Linux remains a separate, smaller archive. The same platform builds are also kept as GitHub Actions artifacts for 90 days.
 
 ## Authentication and plugin compatibility
 
