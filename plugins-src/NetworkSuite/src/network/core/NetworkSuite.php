@@ -727,34 +727,100 @@ final class NetworkSuite extends PluginBase implements Listener{
         return $seconds > 0 ? $seconds : null;
     }
 
+    /**
+     * Read-only shared JSON access for high-frequency checks such as chat and joins.
+     * @template T
+     * @param callable(array<string, mixed>):T $callback
+     * @return T
+     */
+    private function readSharedJsonStore(string $file, callable $callback) : mixed{
+        $directory = trim((string) $this->getConfig()->getNested("storage.shared-directory", ""));
+        if($directory === ""){
+            $directory = $this->getDataFolder() . "shared" . DIRECTORY_SEPARATOR;
+        }
+        $directory = rtrim($directory, "/\\\\") . DIRECTORY_SEPARATOR;
+        if(!is_dir($directory) && !@mkdir($directory, 0770, true) && !is_dir($directory)){
+            throw new \RuntimeException("Unable to create shared data directory: " . $directory);
+        }
+        $path = $directory . $file;
+        $lock = fopen($path . ".lock", "c+");
+        if($lock === false){
+            throw new \RuntimeException("Unable to open shared data lock: " . $path . ".lock");
+        }
+        try{
+            if(!flock($lock, LOCK_SH)){
+                throw new \RuntimeException("Unable to lock shared data file: " . $path);
+            }
+            $raw = is_file($path) ? file_get_contents($path) : "";
+            if($raw === false){
+                throw new \RuntimeException("Unable to read shared data file: " . $path);
+            }
+            try{
+                $decoded = trim($raw) === "" ? [] : json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+            }catch(\JsonException $exception){
+                throw new \RuntimeException("Shared moderation JSON is invalid: " . $path, 0, $exception);
+            }
+            if(!is_array($decoded)){
+                throw new \RuntimeException("Shared moderation JSON must contain an object: " . $path);
+            }
+            return $callback($decoded);
+        }finally{
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
     private function getActiveModerationRecord(string $bucket, string $key) : ?array{
-        return $this->withSharedJsonStore("moderation.json", function(array &$database) use ($bucket, $key) : ?array{
+        return $this->readSharedJsonStore("moderation.json", function(array $database) use ($bucket, $key) : ?array{
             if(!isset($database[$bucket]) || !is_array($database[$bucket]) || !isset($database[$bucket][$key]) || !is_array($database[$bucket][$key])){
                 return null;
             }
             $record = $database[$bucket][$key];
             $expires = (int) ($record["expires_at"] ?? 0);
-            if($expires > 0 && $expires <= time()){
-                unset($database[$bucket][$key]);
-                $this->addModerationAudit($database, "expire-" . $bucket, $key, "SYSTEM", "Sanction expired");
+            return $expires > 0 && $expires <= time() ? null : $record;
+        });
+    }
+
+    private function takeNetworkKick(string $key) : ?array{
+        $possible = $this->readSharedJsonStore("moderation.json", function(array $database) use ($key) : ?array{
+            return isset($database["kicks"][$key]) && is_array($database["kicks"][$key]) ? $database["kicks"][$key] : null;
+        });
+        if($possible === null){
+            return null;
+        }
+        return $this->withSharedJsonStore("moderation.json", function(array &$database) use ($key) : ?array{
+            if(!isset($database["kicks"][$key]) || !is_array($database["kicks"][$key])){
                 return null;
             }
+            $record = $database["kicks"][$key];
+            unset($database["kicks"][$key]);
+            $expires = (int) ($record["expires_at"] ?? 0);
+            if($expires > 0 && $expires <= time()){
+                return null;
+            }
+            $this->addModerationAudit($database, "netkick", $key, (string) ($record["moderator"] ?? "SYSTEM"), (string) ($record["reason"] ?? "Kicked"));
             return $record;
         });
     }
 
     private function enforceNetworkBan(Player $player) : bool{
-        $ban = $this->getActiveModerationRecord("bans", strtolower($player->getName()));
+        $key = strtolower($player->getName());
+        $kick = $this->takeNetworkKick($key);
+        if($kick !== null){
+            $player->kick("Network kick: " . (string) ($kick["reason"] ?? "No reason supplied."));
+            return true;
+        }
+        $ban = $this->getActiveModerationRecord("bans", $key);
         if($ban === null){
             return false;
         }
-        $reason = (string) ($ban["reason"] ?? "No reason supplied.");
-        $player->kick("Network ban: " . $reason);
+        $player->kick("Network ban: " . (string) ($ban["reason"] ?? "No reason supplied."));
         return true;
     }
 
     private function handleModerationCommand(CommandSender $sender, string $name, array $args) : bool{
         $permissions = [
+            "netkick" => "networksuite.moderation.kick",
             "netban" => "networksuite.moderation.ban",
             "nettempban" => "networksuite.moderation.ban",
             "netunban" => "networksuite.moderation.ban",
@@ -808,6 +874,34 @@ final class NetworkSuite extends PluginBase implements Listener{
                     $sender->sendMessage("§7" . ($index + 1) . ". §f" . (string) ($warning["reason"] ?? "No reason") . " §8(" . date("Y-m-d", (int) ($warning["time"] ?? time())) . ")");
                 }
             }
+            return true;
+        }
+
+        if($name === "netkick"){
+            $reason = trim(implode(" ", array_slice($args, 1)));
+            if($reason === ""){
+                $sender->sendMessage("§eUsage: /netkick <player> <reason>");
+                return true;
+            }
+            $reason = substr(preg_replace('/[\r\n\x00-\x1F]+/', " ", $reason) ?? "Staff action", 0, 180);
+            $this->withSharedJsonStore("moderation.json", function(array &$database) use ($target, $moderator, $reason) : void{
+                if(!isset($database["kicks"]) || !is_array($database["kicks"])){
+                    $database["kicks"] = [];
+                }
+                $database["kicks"][$target] = [
+                    "player" => $target,
+                    "reason" => $reason,
+                    "moderator" => $moderator,
+                    "created_at" => time(),
+                    "expires_at" => time() + 300
+                ];
+            });
+            foreach($this->getServer()->getOnlinePlayers() as $online){
+                if(strtolower($online->getName()) === $target){
+                    $this->enforceNetworkBan($online);
+                }
+            }
+            $sender->sendMessage("§aNetwork kick queued for §f" . $target . "§a.");
             return true;
         }
 
