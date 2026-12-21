@@ -186,21 +186,30 @@ bootstrap_node "$ROOT/roleplay"
 echo "Applying proxy-backend security settings..."
 bash "$REPO_ROOT/scripts/secure-downstreams.sh" "$ROOT"
 
+# The generated runtime pack is self-contained: copy the launch/auth/network scripts into it.
+mkdir -p "$ROOT/scripts"
+install -m 0755 "$REPO_ROOT/scripts/start-network.sh" "$ROOT/scripts/start-network.sh"
+install -m 0755 "$REPO_ROOT/scripts/set-xbox-auth.sh" "$ROOT/scripts/set-xbox-auth.sh"
+install -m 0755 "$REPO_ROOT/scripts/configure-nethernet-ip.sh" "$ROOT/scripts/configure-nethernet-ip.sh"
+
 cat > "$ROOT/START-HERE.txt" <<EOF
 Bedrock Network runtime directory
 =================================
-1) Review proxy/config.yml. The public UDP listener is 19132.
-2) Open ONLY UDP 19132 publicly. Keep backend ports 19133/19134 private.
-3) Xbox Live auth is OFF by default. Enable it with:
-   bash "$REPO_ROOT/scripts/set-xbox-auth.sh" "$ROOT" true
+1) Public ports: TCP 19132 (NetherNet signaling), UDP 19132 (legacy RakNet),
+   UDP 19135 (NetherNet media). Keep backend UDP 19133/19134 private.
+2) NetherNet is enabled for Bedrock 1.26.60+. On first launch the script tries
+   to detect your public IPv4 and configures the advertised ICE address.
+   If your VPS is behind NAT, set PUBLIC_IP to the reachable public address.
+3) Xbox Live authentication is OFF by default. Enable it with:
+   bash "$ROOT/scripts/set-xbox-auth.sh" "$ROOT" true
    Disable it with the same command and false.
-4) Start with: bash "$REPO_ROOT/scripts/start-network.sh" "$ROOT"
-5) Add the Waterdog IP and UDP port 19132 to Bedrock clients.
-Offline mode cannot verify ownership of a Gamertag; enable Xbox Live for public production servers.
-Stop each PocketMine backend with the 'stop' command before stopping WaterdogPE.
+4) Start with: bash "$ROOT/scripts/start-network.sh" "$ROOT"
+5) Add the proxy public IP and port 19132 to Bedrock clients.
+Offline mode cannot verify ownership of an unused Gamertag; enable Xbox Live for public production.
+Stop Lobby and Roleplay with 'stop' in their consoles before stopping WaterdogPE.
 EOF
 
 echo
 echo "Installation completed in: $ROOT"
-echo "Start with: bash \"$REPO_ROOT/scripts/start-network.sh\" \"$ROOT\""
+echo "Start with: bash \"$ROOT/scripts/start-network.sh\" \"$ROOT\""
 echo "Runtime size: $(du -sh "$ROOT" | cut -f1)"
