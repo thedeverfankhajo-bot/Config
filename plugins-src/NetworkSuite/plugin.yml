@@ -1,0 +1,76 @@
+name: NetworkSuite
+main: network\core\NetworkSuite
+version: 1.0.0
+api: [5.0.0]
+author: thedeverfankhajo-bot
+description: Lobby authentication, network routing and roleplay utilities for Bedrock Network.
+softdepend:
+  - WDPEPMTransfer
+  - MultiWorld
+commands:
+  register:
+    description: Register your network account
+    usage: /register
+    permission: networksuite.auth
+  login:
+    description: Log in to your network account
+    usage: /login
+    permission: networksuite.auth
+  menu:
+    description: Open the lobby menu
+    usage: /menu
+    permission: networksuite.lobby
+  rp:
+    description: Join the roleplay server
+    usage: /rp
+    permission: networksuite.lobby
+  hub:
+    description: Return to the network lobby
+    usage: /hub
+    permission: networksuite.rp
+  me:
+    description: Perform a roleplay action
+    usage: /me <action>
+    permission: networksuite.rp
+  do:
+    description: Describe a roleplay scene
+    usage: /do <description>
+    permission: networksuite.rp
+  roll:
+    description: Roll a random number
+    usage: /roll [maximum]
+    permission: networksuite.rp
+  balance:
+    description: View your roleplay balance
+    usage: /balance
+    aliases: [bal, money]
+    permission: networksuite.rp
+  pay:
+    description: Pay another online player
+    usage: /pay <player> <amount>
+    permission: networksuite.rp
+  jobs:
+    description: List roleplay jobs
+    usage: /jobs
+    permission: networksuite.rp
+  job:
+    description: View or select your roleplay job
+    usage: /job [miner|builder|farmer|courier]
+    permission: networksuite.rp
+  rules:
+    description: Show roleplay rules
+    usage: /rules
+    permission: networksuite.rp
+  setmoney:
+    description: Set a player's roleplay balance
+    usage: /setmoney <player> <amount>
+    permission: networksuite.admin
+permissions:
+  networksuite.auth:
+    default: true
+  networksuite.lobby:
+    default: true
+  networksuite.rp:
+    default: true
+  networksuite.admin:
+    default: op
