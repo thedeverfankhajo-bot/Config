@@ -27,19 +27,26 @@ lines = path.read_text(encoding="utf-8").splitlines()
 start = next((i for i, line in enumerate(lines) if line.strip() == "nethernet:"), None)
 if start is None:
     raise SystemExit("No top-level nethernet section found in Waterdog config.")
+signaling = next(
+    (i for i in range(start + 1, len(lines))
+     if lines[i].strip() == "signaling:" and lines[i].startswith("  ")),
+    None
+)
+if signaling is None:
+    raise SystemExit("No nethernet.signaling section found in Waterdog config.")
 
-for i in range(start + 1, len(lines)):
+for i in range(signaling + 1, len(lines)):
     line = lines[i]
-    if line and not line[0].isspace():
+    if line and not line.startswith("    "):
         break
-    if line.startswith("  advertise_addresses:"):
+    if line.startswith("    advertise_addresses:"):
         end = i + 1
-        while end < len(lines) and (lines[end].startswith("    - ") or lines[end] == ""):
+        while end < len(lines) and (lines[end].startswith("      - ") or lines[end] == ""):
             end += 1
-        lines[i:end] = ["  advertise_addresses:", f'    - "{address}"']
+        lines[i:end] = ["    advertise_addresses:", f'      - "{address}"']
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        print(f"Configured NetherNet public address: {address}")
+        print(f"Configured NetherNet advertised public address: {address}")
         break
 else:
-    raise SystemExit("nethernet.advertise_addresses was not found.")
+    raise SystemExit("nethernet.signaling.advertise_addresses was not found.")
 PY
