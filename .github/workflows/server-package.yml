@@ -28,6 +28,11 @@ jobs:
           test -s "$ROOT/proxy/Waterdog.jar"
           test -s "$ROOT/lobby/plugins/NetworkSuite.phar"
           test -s "$ROOT/roleplay/plugins/NetworkSuite.phar"
+          for plugin in RankSystem ScoreHud BadWordBlocker BanSystem FloatingText; do
+            test -s "$ROOT/lobby/plugins/$plugin.phar"
+            test -s "$ROOT/roleplay/plugins/$plugin.phar"
+          done
+          test -s "$ROOT/roleplay/plugins/ClaimAndProtect.phar"
           test -s "$ROOT/lobby/plugins/WDPEPMTransfer.phar"
           test -s "$ROOT/roleplay/plugins/WDPEPMTransfer.phar"
           test -s "$ROOT/roleplay/plugins/MultiWorld.phar"
@@ -46,6 +51,19 @@ jobs:
           grep -Fqx 'xbox-auth=false' "$ROOT/roleplay/server.properties"
           grep -Fq 'verify-xuid: false' "$ROOT/lobby/pocketmine.yml"
           grep -Fq 'verify-xuid: false' "$ROOT/roleplay/pocketmine.yml"
+          for node in lobby roleplay; do
+            test -s "$ROOT/$node/plugin_data/RankSystem/ranks.yml"
+            test -s "$ROOT/$node/plugin_data/ScoreHud/scorehud.yml"
+            grep -Fq "$ROOT/shared-data/RankSystem.db" "$ROOT/$node/plugin_data/RankSystem/config.yml"
+            grep -Fq "$ROOT/shared-data/NetworkSuite" "$ROOT/$node/plugin_data/NetworkSuite/config.yml"
+            grep -Fq '  ban_system: false' "$ROOT/$node/plugin_data/BanSystem/config.yml"
+            grep -Fq '  mute_system: false' "$ROOT/$node/plugin_data/BanSystem/config.yml"
+            grep -Fq '  warn_system: false' "$ROOT/$node/plugin_data/BanSystem/config.yml"
+            grep -Fq '  kick: 0' "$ROOT/$node/plugin_data/BadWordBlocker/config.yml"
+            grep -Fq '  ban: 0' "$ROOT/$node/plugin_data/BadWordBlocker/config.yml"
+          done
+          test -s "$ROOT/roleplay/plugin_data/ClaimAndProtect/config.yml"
+          grep -Fq '  provider: xp' "$ROOT/roleplay/plugin_data/ClaimAndProtect/config.yml"
           bash "$ROOT/scripts/set-xbox-auth.sh" "$ROOT" true
           grep -Fqx 'online_mode: true' "$ROOT/proxy/config.yml"
           bash "$ROOT/scripts/set-xbox-auth.sh" "$ROOT" false
@@ -98,6 +116,17 @@ jobs:
             "proxy\Waterdog.jar",
             "lobby\plugins\NetworkSuite.phar",
             "roleplay\plugins\NetworkSuite.phar",
+            "lobby\plugins\RankSystem.phar",
+            "roleplay\plugins\RankSystem.phar",
+            "lobby\plugins\ScoreHud.phar",
+            "roleplay\plugins\ScoreHud.phar",
+            "lobby\plugins\BadWordBlocker.phar",
+            "roleplay\plugins\BadWordBlocker.phar",
+            "lobby\plugins\BanSystem.phar",
+            "roleplay\plugins\BanSystem.phar",
+            "lobby\plugins\FloatingText.phar",
+            "roleplay\plugins\FloatingText.phar",
+            "roleplay\plugins\ClaimAndProtect.phar",
             "lobby\plugins\WDPEPMTransfer.phar",
             "roleplay\plugins\WDPEPMTransfer.phar",
             "roleplay\plugins\MultiWorld.phar",
@@ -109,10 +138,139 @@ jobs:
           }
           if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: false$' -Quiet)) { throw "Xbox Live must default to OFF." }
           foreach ($node in @("lobby", "roleplay")) {
-            if (-not (Select-String -Path "$root\$node\server.properties" -Pattern '^server-ip=127\.0\.0\.1$' -Quiet)) { throw "$node is not loopback-bound." }
-            if (-not (Select-String -Path "$root\$node\server.properties" -Pattern '^xbox-auth=false$' -Quiet)) { throw "$node backend Xbox auth must be off behind Waterdog." }
-            if (-not (Select-String -Path "$root\$node\pocketmine.yml" -Pattern '^\s*verify-xuid: false$' -Quiet)) { throw "$node XUID forwarding is not configured." }
+            if (-not (Select-String -Path "$root\$node\server.properties" -Pattern '^server-ip=127\.0\.0\.1
+          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: true$' -Quiet)) { throw "Xbox Live enable switch failed." }
+          & "$root\scripts\set-xbox-auth.ps1" -Root $root
+          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: false$' -Quiet)) { throw "Xbox Live disable switch failed." }
+      - name: Create runtime ZIP and SHA-256
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "bedrock-network"
+          $archive = Join-Path $env:RUNNER_TEMP "bedrock-network-windows-x64.zip"
+          Compress-Archive -Path "$root\*" -DestinationPath $archive -CompressionLevel Optimal
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText("$archive.sha256", "$hash  bedrock-network-windows-x64.zip" + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false)))
+          Copy-Item $archive $env:GITHUB_WORKSPACE
+          Copy-Item "$archive.sha256" $env:GITHUB_WORKSPACE
+          Get-Item $archive | Select-Object Name, Length
+      - name: Upload downloadable Windows server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-windows-x64
+          path: |
+            bedrock-network-windows-x64.zip
+            bedrock-network-windows-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ -Quiet)) { throw "$node is not loopback-bound." }
+            if (-not (Select-String -Path "$root\$node\server.properties" -Pattern '^xbox-auth=false
+          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: true$' -Quiet)) { throw "Xbox Live enable switch failed." }
+          & "$root\scripts\set-xbox-auth.ps1" -Root $root
+          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: false$' -Quiet)) { throw "Xbox Live disable switch failed." }
+      - name: Create runtime ZIP and SHA-256
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "bedrock-network"
+          $archive = Join-Path $env:RUNNER_TEMP "bedrock-network-windows-x64.zip"
+          Compress-Archive -Path "$root\*" -DestinationPath $archive -CompressionLevel Optimal
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText("$archive.sha256", "$hash  bedrock-network-windows-x64.zip" + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false)))
+          Copy-Item $archive $env:GITHUB_WORKSPACE
+          Copy-Item "$archive.sha256" $env:GITHUB_WORKSPACE
+          Get-Item $archive | Select-Object Name, Length
+      - name: Upload downloadable Windows server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-windows-x64
+          path: |
+            bedrock-network-windows-x64.zip
+            bedrock-network-windows-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ -Quiet)) { throw "$node backend Xbox auth must be off behind Waterdog." }
+            if (-not (Select-String -Path "$root\$node\pocketmine.yml" -Pattern '^\s*verify-xuid: false
+          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: true$' -Quiet)) { throw "Xbox Live enable switch failed." }
+          & "$root\scripts\set-xbox-auth.ps1" -Root $root
+          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: false$' -Quiet)) { throw "Xbox Live disable switch failed." }
+      - name: Create runtime ZIP and SHA-256
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "bedrock-network"
+          $archive = Join-Path $env:RUNNER_TEMP "bedrock-network-windows-x64.zip"
+          Compress-Archive -Path "$root\*" -DestinationPath $archive -CompressionLevel Optimal
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText("$archive.sha256", "$hash  bedrock-network-windows-x64.zip" + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false)))
+          Copy-Item $archive $env:GITHUB_WORKSPACE
+          Copy-Item "$archive.sha256" $env:GITHUB_WORKSPACE
+          Get-Item $archive | Select-Object Name, Length
+      - name: Upload downloadable Windows server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-windows-x64
+          path: |
+            bedrock-network-windows-x64.zip
+            bedrock-network-windows-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ -Quiet)) { throw "$node XUID forwarding is not configured." }
+            foreach ($config in @("RankSystem\ranks.yml", "ScoreHud\scorehud.yml")) {
+              if (-not (Test-Path -LiteralPath "$root\$node\plugin_data\$config" -PathType Leaf)) { throw "$node plugin config $config is missing." }
+            }
+            if (-not (Select-String -Path "$root\$node\plugin_data\RankSystem\config.yml" -Pattern 'shared/RankSystem.db' -Quiet)) { throw "$node RankSystem is not pointed to shared SQLite." }
+            if (-not (Select-String -Path "$root\$node\plugin_data\NetworkSuite\config.yml" -Pattern 'shared-data/NetworkSuite' -Quiet)) { throw "$node NetworkSuite moderation storage is not shared." }
+            if (-not (Select-String -Path "$root\$node\plugin_data\BanSystem\config.yml" -Pattern '^  ban_system: false
+          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: true$' -Quiet)) { throw "Xbox Live enable switch failed." }
+          & "$root\scripts\set-xbox-auth.ps1" -Root $root
+          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: false$' -Quiet)) { throw "Xbox Live disable switch failed." }
+      - name: Create runtime ZIP and SHA-256
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "bedrock-network"
+          $archive = Join-Path $env:RUNNER_TEMP "bedrock-network-windows-x64.zip"
+          Compress-Archive -Path "$root\*" -DestinationPath $archive -CompressionLevel Optimal
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText("$archive.sha256", "$hash  bedrock-network-windows-x64.zip" + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false)))
+          Copy-Item $archive $env:GITHUB_WORKSPACE
+          Copy-Item "$archive.sha256" $env:GITHUB_WORKSPACE
+          Get-Item $archive | Select-Object Name, Length
+      - name: Upload downloadable Windows server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-windows-x64
+          path: |
+            bedrock-network-windows-x64.zip
+            bedrock-network-windows-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ -Quiet)) { throw "$node local ban system must be disabled." }
+            if (-not (Select-String -Path "$root\$node\plugin_data\BadWordBlocker\config.yml" -Pattern '^  kick: 0
+          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: true$' -Quiet)) { throw "Xbox Live enable switch failed." }
+          & "$root\scripts\set-xbox-auth.ps1" -Root $root
+          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: false$' -Quiet)) { throw "Xbox Live disable switch failed." }
+      - name: Create runtime ZIP and SHA-256
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "bedrock-network"
+          $archive = Join-Path $env:RUNNER_TEMP "bedrock-network-windows-x64.zip"
+          Compress-Archive -Path "$root\*" -DestinationPath $archive -CompressionLevel Optimal
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText("$archive.sha256", "$hash  bedrock-network-windows-x64.zip" + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false)))
+          Copy-Item $archive $env:GITHUB_WORKSPACE
+          Copy-Item "$archive.sha256" $env:GITHUB_WORKSPACE
+          Get-Item $archive | Select-Object Name, Length
+      - name: Upload downloadable Windows server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-windows-x64
+          path: |
+            bedrock-network-windows-x64.zip
+            bedrock-network-windows-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ -Quiet)) { throw "$node chat filter must not auto-kick." }
           }
+          if (-not (Test-Path -LiteralPath "$root\shared-data\RankSystem.db" -PathType Leaf)) { throw "Shared RankSystem SQLite database was not initialized." }
+          if (-not (Test-Path -LiteralPath "$root\roleplay\plugin_data\ClaimAndProtect\config.yml" -PathType Leaf)) { throw "Roleplay land protection config is missing." }
           & "$root\scripts\set-xbox-auth.ps1" -Root $root -Enabled
           if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: true$' -Quiet)) { throw "Xbox Live enable switch failed." }
           & "$root\scripts\set-xbox-auth.ps1" -Root $root
