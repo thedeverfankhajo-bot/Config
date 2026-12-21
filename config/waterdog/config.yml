@@ -1,5 +1,5 @@
-# WaterdogPE network proxy configuration.
-# Only this listener is intended to be exposed publicly.
+# WaterdogPE proxy configuration.
+# Expose only UDP 19132 to the internet. Keep backend ports private.
 servers:
   lobby:
     address: 127.0.0.1:19133
@@ -14,8 +14,6 @@ listener:
   max_players: 60
   forced_hosts: {}
 
-# Keep empty: regular players must not be able to bypass LobbySuite's
-# authentication path using proxy-side /server or /transfer commands.
 permissions: {}
 permissions_default:
   - waterdog.command.help
@@ -23,13 +21,14 @@ permissions_default:
 
 enable_debug: false
 upstream_encryption: true
-online_mode: true
+# Xbox Live authentication is intentionally OFF by default.
+online_mode: false
 enable_ipv6: false
 use_login_extras: true
-replace_username_spaces: false
+replace_username_spaces: true
 enable_query: false
 prefer_fast_transfer: true
-use_fast_codec: true
+use_fast_codec: false
 inject_proxy_commands: true
 upstream_compression_level: 6
 downstream_compression_level: 2
