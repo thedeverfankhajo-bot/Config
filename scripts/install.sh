@@ -52,16 +52,46 @@ build_networksuite() {
 download_plugin() {
   local id="$1"
   local dest="$2"
-  local url="https://plugins.vanillamine.com/get/$id"
+  local url
   local expected
   case "$id" in
-    WDPEPMTransfer) expected="256490f35d01930ce7a0c2f71e736de3fa00684c3ee9358fbc9df61315f128d1" ;;
-    MultiWorld) expected="6292a9fb112474a3a1b86ae2146dc63532dad9b2d89a0e31a2d2d19b3cc993e7" ;;
+    WDPEPMTransfer)
+      url="https://plugins.vanillamine.com/get/WDPEPMTransfer"
+      expected="256490f35d01930ce7a0c2f71e736de3fa00684c3ee9358fbc9df61315f128d1"
+      ;;
+    MultiWorld)
+      url="https://plugins.vanillamine.com/get/MultiWorld"
+      expected="6292a9fb112474a3a1b86ae2146dc63532dad9b2d89a0e31a2d2d19b3cc993e7"
+      ;;
+    RankSystem)
+      url="https://github.com/IvanCraft623/RankSystem/releases/download/1.2.2/RankSystem.phar"
+      expected="125e1abb3399bbce902f3cfa38c2288b4d9615a79651657a3d6d7cff7307c293"
+      ;;
+    ScoreHud)
+      url="https://plugins.vanillamine.com/get/ScoreHud"
+      expected="95e9a27f80936b4c7a2d52b30338038cddb882e2496d2f526acf10ae9f13c6f5"
+      ;;
+    BadWordBlocker)
+      url="https://plugins.vanillamine.com/get/BadWordBlocker"
+      expected="33147786d00439a1af3de625b55616a4872c80ceda7a547a4958899d21d3a047"
+      ;;
+    BanSystem)
+      url="https://plugins.vanillamine.com/get/BanSystem"
+      expected="c4e76f84fda1f6a84f8acb4cc5fbd41753a02dc8ad4680e9a0e4cb02e270bd91"
+      ;;
+    FloatingText)
+      url="https://plugins.vanillamine.com/get/FloatingText"
+      expected="6fa940fbd1a262fe35d0817b5d2c248dd83aff1a18c420169f295830d37eaacb"
+      ;;
+    ClaimAndProtect)
+      url="https://plugins.vanillamine.com/get/ClaimAndProtect"
+      expected="12ab64d02827c1484508e450ea21b83643b6168110f6316a0a98c4a07fabc812"
+      ;;
     *) echo "No pinned SHA-256 is defined for plugin: $id" >&2; exit 1 ;;
   esac
   curl -fL --retry 3 --retry-delay 2 "$url" -o "$dest"
   [[ -s "$dest" ]] || { echo "Empty plugin download: $id" >&2; exit 1; }
-  printf '%s  %s\n' "$expected" "$dest" | sha256sum -c -
+  printf '%s  %s\\n' "$expected" "$dest" | sha256sum -c -
 }
 
 write_properties() {
@@ -133,13 +163,68 @@ echo "Building NetworkSuite plugin..."
 build_networksuite "$ROOT/lobby"
 build_networksuite "$ROOT/roleplay"
 
-echo "Installing Waterdog transfer plugin on both backend nodes..."
+echo "Installing the API 5 plugin stack on Lobby and Roleplay..."
+for node in lobby roleplay; do
+  for plugin in RankSystem ScoreHud BadWordBlocker BanSystem FloatingText; do
+    download_plugin "$plugin" "$ROOT/$node/plugins/$plugin.phar"
+  done
+done
+download_plugin ClaimAndProtect "$ROOT/roleplay/plugins/ClaimAndProtect.phar"
 download_plugin WDPEPMTransfer "$ROOT/lobby/plugins/WDPEPMTransfer.phar"
 download_plugin WDPEPMTransfer "$ROOT/roleplay/plugins/WDPEPMTransfer.phar"
-
-echo "Installing MultiWorld on the roleplay node..."
 download_plugin MultiWorld "$ROOT/roleplay/plugins/MultiWorld.phar"
-# Both third-party plugin hashes are checked inside download_plugin().
+
+prepare_plugin_configs() {
+  local node="$1"
+  local mode="$2"
+  local data="$ROOT/$node/plugin_data"
+  local shared="$ROOT/shared-data"
+  local rank_db="$shared/RankSystem.db"
+  local network_shared="$shared/NetworkSuite"
+  mkdir -p "$shared" "$network_shared"
+  mkdir -p "$data/RankSystem" "$data/ScoreHud" "$data/BadWordBlocker" "$data/BanSystem"
+
+  python3 - "$REPO_ROOT/config/plugins/RankSystem/config.yml" "$data/RankSystem/config.yml" "$rank_db" <<'PY'
+from pathlib import Path
+import sys
+source, destination, database = map(Path, sys.argv[1:])
+text = source.read_text(encoding="utf-8")
+text = text.replace("__SHARED_RANK_DB__", database.as_posix())
+destination.write_text(text, encoding="utf-8")
+PY
+  cp "$REPO_ROOT/config/plugins/RankSystem/ranks.yml" "$data/RankSystem/ranks.yml"
+  cp "$REPO_ROOT/config/plugins/ScoreHud/config.yml" "$data/ScoreHud/config.yml"
+  if [[ "$mode" == "lobby" ]]; then
+    cp "$REPO_ROOT/config/plugins/ScoreHud/scorehud-lobby.yml" "$data/ScoreHud/scorehud.yml"
+  else
+    cp "$REPO_ROOT/config/plugins/ScoreHud/scorehud-roleplay.yml" "$data/ScoreHud/scorehud.yml"
+    mkdir -p "$data/ClaimAndProtect"
+    cp "$REPO_ROOT/config/plugins/ClaimAndProtect/config.yml" "$data/ClaimAndProtect/config.yml"
+  fi
+  cp "$REPO_ROOT/config/plugins/BadWordBlocker/config.yml" "$data/BadWordBlocker/config.yml"
+  cp "$REPO_ROOT/config/plugins/BanSystem/config.yml" "$data/BanSystem/config.yml"
+  cp "$REPO_ROOT/config/plugins/BanSystem/ids.json" "$data/BanSystem/ids.json"
+}
+
+prepare_networksuite_config() {
+  local node="$1"
+  local source="$REPO_ROOT/config/$node/network-suite.yml"
+  local destination="$ROOT/$node/plugin_data/NetworkSuite/config.yml"
+  python3 - "$source" "$destination" "$ROOT/shared-data/NetworkSuite" <<'PY'
+from pathlib import Path
+import sys
+source, destination, shared = map(Path, sys.argv[1:])
+text = source.read_text(encoding="utf-8")
+text = text.replace("__SHARED_NETWORK_DATA__", shared.as_posix())
+destination.write_text(text, encoding="utf-8")
+PY
+}
+
+# These configurations must exist before PocketMine's first boot so no plugin
+# can generate an unsafe default rank hierarchy or a duplicate local economy.
+prepare_plugin_configs "$ROOT/lobby" lobby
+prepare_plugin_configs "$ROOT/roleplay" roleplay
+
 
 write_properties "$ROOT/lobby" 19133 "Bedrock Network | Lobby" 2 0
 write_properties "$ROOT/roleplay" 19134 "Bedrock Network | Roleplay" 0 1
@@ -184,8 +269,8 @@ bootstrap_node "$ROOT/roleplay"
 # PMMP reads plugin configuration from plugin_data/<PluginName>/config.yml,
 # not from the source plugin directory. Override the defaults generated at bootstrap.
 mkdir -p "$ROOT/lobby/plugin_data/NetworkSuite" "$ROOT/roleplay/plugin_data/NetworkSuite"
-cp "$REPO_ROOT/config/lobby/network-suite.yml" "$ROOT/lobby/plugin_data/NetworkSuite/config.yml"
-cp "$REPO_ROOT/config/roleplay/network-suite.yml" "$ROOT/roleplay/plugin_data/NetworkSuite/config.yml"
+prepare_networksuite_config lobby
+prepare_networksuite_config roleplay
 
 echo "Applying proxy-backend security settings..."
 bash "$REPO_ROOT/scripts/secure-downstreams.sh" "$ROOT"
