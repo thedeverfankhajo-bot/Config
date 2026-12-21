@@ -16,14 +16,20 @@ The original PocketMine-MP upstream was archived in July 2026 and its last offic
 
 ## Included services
 
-| Component | Purpose |
-|---|---|
-| WaterdogPE | Public Bedrock proxy, Lobby-first route and transfer between backends |
-| Lobby backend | Login/register forms, authentication timeout, lobby menu and protected spawn area |
-| Roleplay backend | Local chat, RP actions, scene descriptions, dice, balance, payments, jobs and rules |
-| NetworkSuite | Custom API 5 plugin implementing authentication, Lobby menu, economy, jobs, chat and routing |
-| WDPEPMTransfer | Backend-to-backend transfer plugin on both PocketMine nodes |
-| MultiWorld | Additional world management on Roleplay |
+| Component | Installed on | Purpose |
+|---|---|---|
+| WaterdogPE | Proxy | Public Bedrock entry point, Lobby-first routing and backend transfer |
+| NetworkSuite | Lobby + Roleplay | Login/register, protected Lobby, Roleplay, economy, jobs and network-wide sanctions |
+| RankSystem 1.2.2 | Lobby + Roleplay | Inherited ranks, timed ranks, permissions and shared rank database |
+| ScoreHud 8.0.0 | Lobby + Roleplay | Per-server Bedrock scoreboard and online/player/time tags |
+| BadWordBlocker 2.0.4 | Lobby + Roleplay | Profanity, duplicate/spam, caps, address and sign filtering |
+| BanSystem 3.2.0 | Lobby + Roleplay | Staff tools: freeze, spectate, vanish and local chat mute; its separate ban/mute/warn stores are disabled |
+| FloatingText 1.0.0 | Lobby + Roleplay | Persistent hologram/floating text with player and online placeholders |
+| ClaimAndProtect 1.0.1 | Roleplay only | Land claims, build/break protection, friends and land flags |
+| WDPEPMTransfer | Lobby + Roleplay | Backend-to-backend transfer commands |
+| MultiWorld | Roleplay | Additional world management |
+
+Plugin versions, upstream URLs and SHA-256 pins are recorded in [config/plugins/manifest.yml](config/plugins/manifest.yml). All third-party PHAR downloads are checksum-verified by both installers.
 
 ## Network and firewall
 
@@ -137,6 +143,47 @@ Miner and Builder rewards are cooldown-limited to reduce block-spam farming. The
 
 The Lobby protects the spawn from PvP and other player damage, block breaking/placing, item dropping and block interaction. Unauthenticated users cannot move or chat until they register or log in.
 
+## Staff, ranks and moderation
+
+RankSystem starts with **Guest** as the default rank. The configured hierarchy is:
+
+`Guest → VIP → Helper → Moderator → Admin → Owner`
+
+Assign a rank from a PocketMine backend console after verifying the player's identity:
+
+    ranks setrank <player> VIP
+    ranks setrank <player> Helper
+    ranks setrank <player> Moderator
+    ranks setrank <player> Admin
+    ranks setrank <player> Owner
+
+Do not assign Owner/Admin by an unverified Gamertag while Xbox Live authentication is disabled. The offline proxy cannot prove ownership of a name before its first account registration.
+
+Network-wide moderation commands are provided by NetworkSuite and use one shared, locked data file for both backend processes:
+
+| Command | Purpose |
+|---|---|
+| `/netkick <player> <reason>` | Kick across the network |
+| `/netban <player> <reason>` | Permanent network ban |
+| `/nettempban <player> <duration> <reason>` | Temporary network ban |
+| `/netunban <player>` | Remove network ban |
+| `/netmute <player> <reason>` | Permanent network mute |
+| `/nettempmute <player> <duration> <reason>` | Temporary network mute |
+| `/netunmute <player>` | Remove network mute |
+| `/netwarn <player> <reason>` | Add warning |
+| `/netwarnings <player>` | View warning history |
+| `/netclearwarns <player>` | Clear warning history |
+
+Durations accept `30m`, `12h`, `7d`, `2w`, or combinations such as `1d12h`. Four warnings trigger a six-hour network mute by default; adjust `moderation.max-warnings` and `moderation.auto-mute-seconds` in both NetworkSuite configs to change this policy. The moderation file includes a bounded audit trail and uses a lock file plus recoverable replace operations so simultaneous Lobby/Roleplay writes do not overwrite each other.
+
+BanSystem's own ban, mute and warning modules are deliberately disabled. Those modules store records locally by default and its Waterdog cross-server bridge requires extra proxy/server plugins; NetworkSuite is the single network-wide source of truth for bans, mutes and warnings. BanSystem remains enabled for staff tools such as `/freeze`, `/spectate`, `/vanish` and per-backend `/chatmute`. These staff-tool states are local to the backend where the command is used.
+
+### Plugin controls
+
+- `/ft` or `/floatingtext` — manage holograms; Admin/Owner only.
+- `/cnp` — open ClaimAndProtect forms in Roleplay. Players may create up to two free claims and add up to five friends per claim. Explosion damage is disabled on claims.
+- `/badwordblocker` — administrative chat-filter controls; Admin/Owner only.
+
 ## Worlds and maps
 
 PocketMine generates a clean default world for each backend. MultiWorld is installed on Roleplay for creating and managing additional worlds. **No custom-built Lobby or Roleplay map is bundled** because no map was provided. Import your own licensed worlds or create them with MultiWorld.
@@ -152,14 +199,24 @@ The GitHub Actions workflow **Build downloadable Bedrock server pack** builds tw
 
 Open the repository Actions tab, select the latest successful workflow run, and download the artifact for your operating system. Each artifact contains the proxy, two PocketMine-compatible backend runtimes, plugins, configured network files, launch scripts and a SHA-256 checksum. Archive size depends on the upstream runtime releases and is reported by the workflow; it is not guessed or hard-coded. Actions artifacts are retained for 90 days.
 
-## Backups
+## Shared storage, database and backups
 
-Stop both PocketMine servers cleanly before backing up:
+The two backends are designed to run on the same VPS and share these files:
 
-- `lobby/worlds/`
-- `roleplay/worlds/`
+- `shared-data/RankSystem.db` — rank assignments and permissions, via SQLite.
+- `shared-data/NetworkSuite/moderation.json` and its lock file — network-wide bans, mutes, kicks, warnings and audit entries.
+
+Keep `shared-data/` on the same local disk as both backends. Do not place the SQLite file on a network filesystem. For multiple physical VPS hosts, configure RankSystem to use a protected MySQL service and replace NetworkSuite's local shared moderation storage with a database-backed service before splitting the backends across hosts. The current file-based moderation and rank-sharing design is for two backend processes on one machine.
+
+BanSystem staff tools use per-backend local storage; its own ban/mute/warn modules are off to avoid two competing sanction databases. Use the NetworkSuite `/net*` commands for sanctions that must apply in both Lobby and Roleplay.
+
+Back up the following while the PocketMine processes are stopped cleanly:
+
+- `lobby/worlds/` and `roleplay/worlds/`
 - `lobby/plugin_data/NetworkSuite/accounts.json`
 - `roleplay/plugin_data/NetworkSuite/roleplay.json`
+- `shared-data/RankSystem.db` and any `RankSystem.db-wal` / `RankSystem.db-shm` files
+- `shared-data/NetworkSuite/moderation.json`
 - `proxy/config.yml`
 
 ## Upstream references
@@ -171,7 +228,13 @@ Stop both PocketMine servers cleanly before backing up:
 - WaterdogPE proxy configuration: https://docs.waterdog.dev/waterdogpe-setup/proxy-configuration
 - WDPEPMTransfer: https://plugins.vanillamine.com/p/WDPEPMTransfer
 - MultiWorld: https://plugins.vanillamine.com/p/MultiWorld
+- RankSystem: https://github.com/IvanCraft623/RankSystem
+- ScoreHud: https://plugins.vanillamine.com/p/ScoreHud
+- BadWordBlocker: https://plugins.vanillamine.com/p/BadWordBlocker
+- BanSystem: https://plugins.vanillamine.com/p/BanSystem
+- FloatingText: https://plugins.vanillamine.com/p/FloatingText
+- ClaimAndProtect: https://plugins.vanillamine.com/p/ClaimAndProtect
 
 ## Validation status
 
-GitHub Actions checks PHP syntax, builds the NetworkSuite PHAR, parses PowerShell scripts, and checks shell-script syntax. The package workflows install both runtime variants, bootstrap both PocketMine backends, verify the plugin files, test the Xbox Live toggle in both directions, check loopback-only backend settings, confirm the current WaterdogPE NetherNet configuration, and produce OS-specific ZIP artifacts with SHA-256 checksums. A successful CI/package run is not a real Bedrock client-play test; verify client protocol compatibility, NetherNet connectivity through your firewall/NAT, transfers, gameplay and DNS on the actual VPS before public launch.
+GitHub Actions checks PHP syntax, builds the NetworkSuite PHAR, parses PowerShell scripts, and checks shell-script syntax. The package workflows install the pinned plugin stack on both operating systems, prepare the shared RankSystem and NetworkSuite data paths, bootstrap both PocketMine backends, validate plugin files and security defaults, test the Xbox Live toggle in both directions, and produce OS-specific ZIP artifacts with SHA-256 checksums. A successful CI/package run verifies installation and startup, not full in-game behaviour. Test rank changes, claims, moderation across both backends, NetherNet connectivity and gameplay with real Bedrock clients before opening the public server.
