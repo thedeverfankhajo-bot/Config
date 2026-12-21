@@ -1,0 +1,15 @@
+config-version: 11
+line-update-mode: single
+tag-factory:
+  enable: true
+  update-period: 5
+  enable-memory-tags: false
+multi-world:
+  active: false
+  use-default: false
+disabled-worlds: []
+time:
+  zone: false
+  format:
+    time: "H:i"
+    date: "d-m-Y"
