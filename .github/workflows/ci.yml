@@ -19,6 +19,8 @@ jobs:
         run: python3 tests/PluginManifestTest.py
       - name: Production configuration security checks
         run: python3 tests/ProductionConfigTest.py
+      - name: Windows offline release package policy
+        run: python3 tests/WindowsOfflinePackageTest.py
       - name: Authentication command policy tests
         run: php tests/AuthCommandPolicyTest.php
       - name: PHP syntax and PHAR build

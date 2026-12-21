@@ -8,7 +8,16 @@ foreach ($relative in @("lobby\start.ps1", "roleplay\start.ps1", "proxy\Waterdog
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing runtime file: $path. Run install.ps1 first." }
 }
 
-$javaText = (& java.exe -version 2>&1 | Out-String)
+$bundledJava = Join-Path $Root "tools\java\bin\java.exe"
+if (Test-Path -LiteralPath $bundledJava -PathType Leaf) {
+    $javaExe = $bundledJava
+    Write-Host "Using the bundled Temurin Java runtime."
+} else {
+    $javaCommand = Get-Command java.exe -ErrorAction Stop
+    $javaExe = $javaCommand.Source
+    Write-Host "Using the system Java runtime."
+}
+$javaText = (& $javaExe -version 2>&1 | Out-String)
 $javaMatch = [regex]::Match($javaText, 'version "([0-9]+)')
 if (-not $javaMatch.Success -or [int]$javaMatch.Groups[1].Value -lt 17) {
     throw "WaterdogPE requires Java 17 or newer. Detected: $javaText"
@@ -47,7 +56,8 @@ Write-Host "Starting Roleplay backend..."
 Start-ServerConsole (Join-Path $Root "roleplay") "& '.\start.ps1' --no-wizard"
 Wait-UdpPort 19134
 Write-Host "Starting WaterdogPE proxy..."
-$proxyCommand = 'java -Xms512M -Xmx2G -Dio.netty.tryReflectionSetAccessible=true --add-opens java.base/jdk.internal.misc=ALL-UNNAMED -jar Waterdog.jar'
+$javaExeLiteral = "'" + $javaExe.Replace("'", "''") + "'"
+$proxyCommand = "& $javaExeLiteral -Xms512M -Xmx2G -Dio.netty.tryReflectionSetAccessible=true --add-opens java.base/jdk.internal.misc=ALL-UNNAMED -jar Waterdog.jar"
 Start-ServerConsole (Join-Path $Root "proxy") $proxyCommand
 Write-Host "All three server consoles have been launched."
 Write-Host "Public ports: TCP/UDP 19132 and UDP 19135. Keep UDP 19133/19134 private."

@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - main
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -113,12 +114,55 @@ jobs:
           Set-ExecutionPolicy -Scope Process Bypass -Force
           & .\scripts\install.ps1 -Root "$env:RUNNER_TEMP\bedrock-network"
 
+          # Bundle the Temurin JDK 21 used to validate WaterdogPE.
+          $root = Join-Path $env:RUNNER_TEMP "bedrock-network"
+          $javaHome = $env:JAVA_HOME
+          if (-not (Test-Path -LiteralPath (Join-Path $javaHome "bin\java.exe") -PathType Leaf)) {
+            throw "Temurin Java 21 was not installed by setup-java."
+          }
+          $javaDestination = Join-Path $root "tools\java"
+          New-Item -ItemType Directory -Force -Path $javaDestination | Out-Null
+          Copy-Item -Path (Join-Path $javaHome "*") -Destination $javaDestination -Recurse -Force
+          # javadoc.jmod is a development-only module and is not required by
+          # the Java VM or WaterdogPE. Omit it to keep the offline bundle under
+          # the requested Windows download ceiling without removing runtime files.
+          $optionalJavadocModule = Join-Path $javaDestination "jmods\jdk.javadoc.jmod"
+          if (Test-Path -LiteralPath $optionalJavadocModule -PathType Leaf) {
+            Remove-Item -LiteralPath $optionalJavadocModule -Force
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $javaDestination "bin\java.exe") -PathType Leaf)) {
+            throw "Bundled Java runtime is incomplete."
+          }
+
+          # Include and authenticate Microsoft's official VC++ redistributable.
+          $vcRedist = Join-Path $root "tools\vc_redist.x64.exe"
+          Invoke-WebRequest -UseBasicParsing -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile $vcRedist
+          $signature = Get-AuthenticodeSignature -FilePath $vcRedist
+          if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "Microsoft Corporation") {
+            throw "The downloaded Visual C++ redistributable does not have a valid Microsoft signature."
+          }
+          $runtimeNotes = @"
+          WINDOWS OFFLINE RUNTIME PREREQUISITES
+
+          - tools\java: Eclipse Temurin JDK 21 x64, bundled for WaterdogPE.
+            See tools\java\legal for upstream license and notices.
+          - tools\vc_redist.x64.exe: Microsoft Visual C++ 2015-2022 x64 Redistributable.
+            Its Authenticode signature is checked during package creation.
+
+          The Windows runtime archive is stored without ZIP compression because its
+          PHP/JAR/PHAR/JDK members are already compressed or binary.
+          "@
+          Set-Content -LiteralPath (Join-Path $root "tools\WINDOWS-OFFLINE-RUNTIME.txt") -Value $runtimeNotes -Encoding UTF8
+
       - name: Verify Windows runtime, plugin stack and security defaults
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP "bedrock-network"
           $requiredFiles = @(
             "proxy\Waterdog.jar",
+            "tools\java\bin\java.exe",
+            "tools\vc_redist.x64.exe",
+            "tools\WINDOWS-OFFLINE-RUNTIME.txt",
             "lobby\plugins\NetworkSuite.phar",
             "roleplay\plugins\NetworkSuite.phar",
             "lobby\plugins\RankSystem.phar",
@@ -147,6 +191,14 @@ jobs:
             }
           }
 
+          $bundledJavaText = (& "$root\tools\java\bin\java.exe" -version 2>&1 | Out-String)
+          if ($LASTEXITCODE -ne 0 -or $bundledJavaText -notmatch 'version "21') {
+            throw "Bundled Temurin JDK 21 is not runnable: $bundledJavaText"
+          }
+          $vcSignature = Get-AuthenticodeSignature -FilePath "$root\tools\vc_redist.x64.exe"
+          if ($vcSignature.Status -ne "Valid" -or $vcSignature.SignerCertificate.Subject -notmatch "Microsoft Corporation") {
+            throw "Bundled VC++ redistributable signature validation failed."
+          }
           if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: false$' -Quiet)) {
             throw "Xbox Live must default to OFF."
           }
@@ -175,7 +227,38 @@ jobs:
         run: |
           $root = Join-Path $env:RUNNER_TEMP "bedrock-network"
           $archive = Join-Path $env:RUNNER_TEMP "bedrock-network-windows-x64.zip"
-          Compress-Archive -Path "$root\*" -DestinationPath $archive -CompressionLevel Optimal
+
+          # jmods are optional developer inputs used by jlink, not runtime
+          # files. Remove the smallest optional modules until the stored ZIP
+          # payload is 500-515 MB, leaving room for ZIP headers below 500 MiB.
+          $minimumPayloadBytes = [long]500000000
+          $targetPayloadBytes = [long]515000000
+          $payloadBytes = [long](Get-ChildItem -LiteralPath $root -File -Recurse | Measure-Object -Property Length -Sum).Sum
+          $jmodsDir = Join-Path $root "tools\java\jmods"
+          if (Test-Path -LiteralPath $jmodsDir -PathType Container) {
+            $optionalJmods = Get-ChildItem -LiteralPath $jmodsDir -Filter "*.jmod" -File | Sort-Object Length
+            foreach ($module in $optionalJmods) {
+              if ($payloadBytes -le $targetPayloadBytes) { break }
+              $nextPayloadBytes = $payloadBytes - [long]$module.Length
+              if ($nextPayloadBytes -ge $minimumPayloadBytes) {
+                Remove-Item -LiteralPath $module.FullName -Force
+                $payloadBytes = $nextPayloadBytes
+                Write-Host "Omitted optional jlink input $($module.Name); server runtime modules remain in lib\modules."
+              }
+            }
+          }
+          if ($payloadBytes -lt $minimumPayloadBytes -or $payloadBytes -gt $targetPayloadBytes) {
+            throw "Could not fit Windows runtime payload into 500-515 MB without removing required runtime files. Payload bytes: $payloadBytes"
+          }
+          Write-Host "Windows runtime payload before ZIP headers: $payloadBytes bytes."
+
+          # Avoid recompressing PHP/JDK/JAR/PHAR runtime files.
+          Compress-Archive -Path "$root\*" -DestinationPath $archive -CompressionLevel NoCompression
+          $archiveBytes = (Get-Item -LiteralPath $archive).Length
+          if ($archiveBytes -lt 500000000 -or $archiveBytes -gt 500 * 1024 * 1024) {
+            throw "Windows ZIP must be 500 MB decimal or larger and no more than 500 MiB. Actual bytes: $archiveBytes"
+          }
+          Write-Host "Windows ZIP size verified: $archiveBytes bytes ($([Math]::Round($archiveBytes / 1000000, 2)) MB decimal)."
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
           [IO.File]::WriteAllText("$archive.sha256", "$hash  bedrock-network-windows-x64.zip" + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false)))
           Copy-Item $archive $env:GITHUB_WORKSPACE
@@ -209,59 +292,35 @@ jobs:
           pattern: bedrock-network-*-x64
           merge-multiple: true
 
-      - name: Create multi-platform offline bundle
+      - name: Verify platform packages and Windows 500 MB target
         shell: bash
         run: |
           set -Eeuo pipefail
-          cd release-assets
-          cat > MULTI-PLATFORM-README.txt <<'BUNDLE'
-          BEDROCK NETWORK - MULTI-PLATFORM OFFLINE BUNDLE
-
-          This bundle contains both complete platform ZIPs and their SHA-256 files.
-          Extract the Linux ZIP on Linux x86_64 or the Windows ZIP on Windows Server x64.
-          Do not copy one platform's PHP runtime or executable files onto the other OS.
-          Read each platform package's README/repository instructions before starting.
-          BUNDLE
-          zip -0 -q bedrock-network-multi-platform-offline-bundle.zip \
-            bedrock-network-linux-x64.zip \
-            bedrock-network-linux-x64.zip.sha256 \
-            bedrock-network-windows-x64.zip \
-            bedrock-network-windows-x64.zip.sha256 \
-            MULTI-PLATFORM-README.txt
-          sha256sum bedrock-network-multi-platform-offline-bundle.zip > bedrock-network-multi-platform-offline-bundle.zip.sha256
-
-      - name: Verify release assets and 500 MiB aggregate limit
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          archives=(
-            "release-assets/bedrock-network-linux-x64.zip"
-            "release-assets/bedrock-network-windows-x64.zip"
-            "release-assets/bedrock-network-multi-platform-offline-bundle.zip"
-          )
-          total_bytes=0
+          linux_archive="release-assets/bedrock-network-linux-x64.zip"
+          windows_archive="release-assets/bedrock-network-windows-x64.zip"
           for platform in linux windows; do
             archive="release-assets/bedrock-network-$platform-x64.zip"
-            checksum="$archive.sha256"
             test -s "$archive"
-            test -s "$checksum"
+            test -s "$archive.sha256"
             (cd release-assets && sha256sum --check "bedrock-network-$platform-x64.zip.sha256")
           done
-          test -s "release-assets/bedrock-network-multi-platform-offline-bundle.zip.sha256"
-          (cd release-assets && sha256sum --check "bedrock-network-multi-platform-offline-bundle.zip.sha256")
-          for archive in "${archives[@]}"; do
-            size="$(stat -c '%s' "$archive")"
-            total_bytes=$((total_bytes + size))
-            if (( size > 500 * 1024 * 1024 )); then
-              echo "Archive exceeds the 500 MiB per-file limit: $archive ($size bytes)" >&2
-              exit 1
-            fi
-          done
-          if (( total_bytes > 500 * 1024 * 1024 )); then
-            echo "Combined ZIP payload exceeds 500 MiB: $total_bytes bytes" >&2
+
+          windows_bytes="$(stat -c '%s' "$windows_archive")"
+          if (( windows_bytes < 500000000 )); then
+            echo "Windows package is below 500 MB: $windows_bytes bytes" >&2
             exit 1
           fi
-          echo "Verified aggregate release ZIP payload: $total_bytes bytes ($((total_bytes / 1024 / 1024)) MiB)."
+          if (( windows_bytes > 500 * 1024 * 1024 )); then
+            echo "Windows package exceeds the 500 MiB maximum: $windows_bytes bytes" >&2
+            exit 1
+          fi
+          linux_bytes="$(stat -c '%s' "$linux_archive")"
+          if (( linux_bytes > 500 * 1024 * 1024 )); then
+            echo "Linux package exceeds the 500 MiB per-file maximum: $linux_bytes bytes" >&2
+            exit 1
+          fi
+          echo "Verified Windows ZIP: $windows_bytes bytes ($((windows_bytes / 1000000)) MB decimal)."
+          echo "Verified Linux ZIP: $linux_bytes bytes."
 
       - name: Create or refresh the downloadable GitHub Release
         env:
@@ -275,20 +334,18 @@ jobs:
             "release-assets/bedrock-network-linux-x64.zip.sha256"
             "release-assets/bedrock-network-windows-x64.zip"
             "release-assets/bedrock-network-windows-x64.zip.sha256"
-            "release-assets/bedrock-network-multi-platform-offline-bundle.zip"
-            "release-assets/bedrock-network-multi-platform-offline-bundle.zip.sha256"
           )
           notes="$RUNNER_TEMP/bedrock-network-release-notes.md"
           cat > "$notes" <<'NOTES'
           ## Bedrock Network — PocketMine API 5
 
-          This release contains complete, checksum-verified Linux x86_64 and Windows Server x64 packages, plus a single-download offline bundle containing both platform ZIPs and their checksums.
+          This release contains checksum-verified Linux x86_64 and Windows Server x64 packages. The Windows ZIP is a 500 MB decimal offline distribution and includes a portable Temurin JDK 21 and the Microsoft Visual C++ 2015-2022 x64 Redistributable installer.
 
           Included: WaterdogPE proxy, Lobby and Roleplay backends, NetworkSuite authentication/economy/roleplay/moderation, pinned plugins including Roleplay region protection, startup/install scripts and network configuration.
 
           Xbox Live authentication is OFF by default. Offline mode cannot verify ownership of an unused Gamertag; enable Xbox Live authentication before exposing a public production server, or strictly limit privileged roles and monitor first-time registrations.
 
-          Verify each archive with its accompanying SHA-256 file before extraction. See the repository README and SECURITY.md for setup, firewall and backup guidance.
+          Verify each archive with its accompanying SHA-256 file before extraction. The Windows archive is packaged without ZIP recompression. See the repository README and SECURITY.md for setup, firewall and backup guidance.
           NOTES
 
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
