@@ -1,5 +1,5 @@
 # WaterdogPE proxy configuration.
-# Expose TCP 19132, UDP 19132 and UDP 19135. Keep backend ports private.
+# Public ports: TCP 19132, UDP 19132 and UDP 19135. Keep backend ports private.
 servers:
   lobby:
     address: 127.0.0.1:19133
@@ -13,8 +13,20 @@ listener:
   priorities:
     - lobby
   host: 0.0.0.0:19132
+  transport: both
   max_players: 60
   forced_hosts: {}
+
+network_settings:
+  enable_ipv6: false
+  connection_timeout: 15
+  connection_throttle_time: 1000
+  connection_throttle: 5
+  login_throttle: 2
+  enable_cookies: true
+  proxy_protocol_whitelisted_ips: []
+  webrtc_proxy_protocol_relays: []
+  random_downstream_loopback_address: false
 
 permissions: {}
 permissions_default:
@@ -25,31 +37,29 @@ enable_debug: false
 upstream_encryption: true
 # Xbox Live authentication is intentionally OFF by default.
 online_mode: false
-enable_ipv6: false
 use_login_extras: true
 replace_username_spaces: true
 enable_query: false
 prefer_fast_transfer: true
-use_fast_codec: false
 inject_proxy_commands: true
+compression: zlib
 upstream_compression_level: 6
 downstream_compression_level: 2
 enable_edu_features: false
 enable_packs: true
-force_apply_packs: false
+overwrite_client_packs: false
+force_server_packs: false
 pack_cache_size: 16
 default_idle_threads: -1
 
-# Bedrock 1.26.60+ requires NetherNet. Keep RakNet enabled too for older clients.
 nethernet:
-  enabled: true
-  signaling_mode: builtin
-  signaling_port: 0
-  # Dedicated WebRTC media port; open UDP 19135 to the public internet.
-  udp_port: 19135
-  # Filled by configure-nethernet-ip.sh on the destination VPS at first start.
-  advertise_addresses: []
-  ice_servers: []
-  trusted_proxies: []
-  proxy_protocol: false
-  max_connections: 0
+  # Dedicated UDP media port. Must not overlap the RakNet listener or backend ports.
+  webrtc_port: 19135
+  # Waterdog creates the identity key on first boot and keeps it for returning clients.
+  identity_file: nethernet/identity.pem
+  signaling:
+    mode: builtin
+    # Empty until start-network.sh sets the public IP of the destination VPS.
+    advertise_addresses: []
+    stun_discovery: true
+    trusted_proxies: []
