@@ -1,0 +1,126 @@
+Guest:
+  nametag:
+    prefix: "§8[§7Guest§8] "
+    nameColor: "§f"
+  chat:
+    prefix: "§8[§7Guest§8] "
+    nameColor: "§f"
+    chatFormat: "§7: "
+  permissions:
+    - pocketmine.command.list
+  inheritance: []
+VIP:
+  nametag:
+    prefix: "§8[§bVIP§8] "
+    nameColor: "§b"
+  chat:
+    prefix: "§8[§bVIP§8] "
+    nameColor: "§b"
+    chatFormat: "§7: "
+  permissions:
+    - pocketmine.command.me
+  inheritance:
+    - Guest
+Helper:
+  nametag:
+    prefix: "§8[§aHelper§8] "
+    nameColor: "§a"
+  chat:
+    prefix: "§8[§aHelper§8] "
+    nameColor: "§a"
+    chatFormat: "§7: "
+  permissions:
+    - bansystem.command.warn
+    - bansystem.command.warns
+    - bansystem.command.kick
+    - bansystem.receive.notify
+  inheritance:
+    - Guest
+Moderator:
+  nametag:
+    prefix: "§8[§2Mod§8] "
+    nameColor: "§2"
+  chat:
+    prefix: "§8[§2Mod§8] "
+    nameColor: "§2"
+    chatFormat: "§7: "
+  permissions:
+    - networksuite.moderation.kick
+    - networksuite.moderation.ban
+    - networksuite.moderation.mute
+    - networksuite.moderation.warn
+    - networksuite.moderation.view
+    - networksuite.moderation.clearwarnings
+    - bansystem.command.ban
+    - bansystem.command.tempban
+    - bansystem.command.baninfo
+    - bansystem.command.banlog
+    - bansystem.command.banids
+    - bansystem.command.banlist
+    - bansystem.command.unban
+    - bansystem.command.mute
+    - bansystem.command.tempmute
+    - bansystem.command.muteinfo
+    - bansystem.command.mutelog
+    - bansystem.command.muteids
+    - bansystem.command.mutelist
+    - bansystem.command.editban
+    - bansystem.command.editmute
+    - bansystem.command.unmute
+    - bansystem.command.freeze
+    - bansystem.command.spectate
+  inheritance:
+    - Helper
+Admin:
+  nametag:
+    prefix: "§8[§cAdmin§8] "
+    nameColor: "§c"
+  chat:
+    prefix: "§8[§cAdmin§8] "
+    nameColor: "§c"
+    chatFormat: "§7: "
+  permissions:
+    - networksuite.admin
+    - badwordblocker.manage
+    - floatingtext.command
+    - claimandprotect.command.admin
+    - claimandprotect.admin.settings
+    - claimandprotect.admin.tp
+    - claimandprotect.admin.myland
+    - claimandprotect.admin.remove
+    - bansystem.command.chat_mute
+    - bansystem.command.vanish
+    - ranksystem.command.create
+    - ranksystem.command.delete
+    - ranksystem.command.edit
+    - ranksystem.command.list
+    - ranksystem.command.setrank
+    - ranksystem.command.removerank
+    - ranksystem.command.setpermission
+    - ranksystem.command.removepermission
+    - ranksystem.command.permissions
+    - ranksystem.command.manage
+    - ranksystem.command.rankinfo
+    - ranksystem.command.userinfo
+    - pocketmine.command.gamemode
+    - pocketmine.command.give
+    - pocketmine.command.teleport
+    - pocketmine.command.time
+    - pocketmine.broadcast
+  inheritance:
+    - Moderator
+Owner:
+  nametag:
+    prefix: "§l§8[§6OWNER§8]§r "
+    nameColor: "§6"
+  chat:
+    prefix: "§l§8[§6OWNER§8]§r "
+    nameColor: "§6"
+    chatFormat: "§7: "
+  permissions:
+    - pocketmine.command.op
+    - pocketmine.command.deop
+    - pocketmine.command.stop
+    - pocketmine.command.plugins
+  inheritance:
+    - Admin
