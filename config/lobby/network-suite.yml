@@ -7,7 +7,7 @@ moderation:
 auth:
   timeout-seconds: 120
   max-failures: 5
-  minimum-password-length: 8
+  minimum-password-length: 12
   session-seconds: 43200
 transfer:
   roleplay-server: roleplay
