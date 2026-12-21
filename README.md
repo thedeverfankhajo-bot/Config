@@ -29,7 +29,11 @@ The original PocketMine-MP upstream was archived in July 2026 and its last offic
 | MultiWorld 2.1.2 | Roleplay | Additional world management and custom world generators |
 | WorldGuardPlugin 3.0.2 | Roleplay | Admin-managed region protection for spawn/build/PvP/use flags and trusted members |
 
-All eight third-party PHAR plugins, their versions, upstream projects, API ranges where published, licenses and SHA-256 pins are recorded in [config/plugins/manifest.yml](config/plugins/manifest.yml). The custom NetworkSuite plugin is built from this repository's source. Both installers verify every downloaded PHAR against its pinned SHA-256. ClaimAndProtect 1.0.1 was evaluated but excluded from the downloadable pack because its released PHAR fails at startup on the pinned PM5 runtime with a missing SimplePacketHandler class; the build omits it rather than shipping a crashing Roleplay backend.
+All eight third-party PHAR plugins, their versions, upstream projects, API ranges where published, licenses and SHA-256 pins are recorded in [config/plugins/manifest.yml](config/plugins/manifest.yml). The full provenance, per-backend scope, license notes and overlap policy are documented in [the plugin registry](docs/PLUGIN-REGISTRY.md). The custom NetworkSuite plugin is built from this repository's source. Both installers verify every downloaded PHAR against its pinned SHA-256. ClaimAndProtect 1.0.1 was evaluated but excluded from the downloadable pack because its released PHAR fails at startup on the pinned PM5 runtime with a missing SimplePacketHandler class; the build omits it rather than shipping a crashing Roleplay backend.
+
+## Production deployment
+
+Follow the [production deployment checklist](docs/PRODUCTION-CHECKLIST.md) for host-account isolation, exact firewall rules, backups, authentication trade-offs and launch checks.
 
 ## Network and firewall
 
@@ -70,9 +74,9 @@ Disable on Windows by running the same command without the -Enabled switch. Rest
 
 Both PocketMine backends always use xbox-auth=false and player.verify-xuid=false for Waterdog downstream forwarding. The toggle changes Xbox authentication at the proxy, not at the backend.
 
-**Security warning:** WaterdogPE offline mode cannot verify that a connecting player owns the supplied Bedrock username/Gamertag. Password login protects an account after registration, but cannot prove who owns a name before its first registration. An attacker may claim an unused name first. Use a strong unique password and enable Xbox Live authentication on a public production server where identity verification is required.
+**Security warning:** WaterdogPE offline mode cannot verify that a connecting player owns the supplied Bedrock username/Gamertag. Password login protects an account after registration, but cannot prove who owns a name before its first registration. An attacker may claim an unused name first. Use a unique password of at least 12 characters (the new-install default) and enable Xbox Live authentication on a public production server where identity verification is required.
 
-NetworkSuite stores password hashes with PHP password_hash(); it never stores plaintext passwords. Five failed password attempts create a persistent five-minute account lock. XUIDs are bound when an authenticated XUID is available; offline-created accounts can be bound following a successful password login after Xbox authentication is enabled.
+NetworkSuite stores password hashes with PHP password_hash(); it never stores plaintext passwords. New installations require at least 12 password characters. Five failed password attempts create a persistent five-minute account lock. XUIDs are bound when an authenticated XUID is available; offline-created accounts can be bound following a successful password login after Xbox authentication is enabled.
 
 ## Requirements
 
