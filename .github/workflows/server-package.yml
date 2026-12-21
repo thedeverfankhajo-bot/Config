@@ -114,8 +114,7 @@ jobs:
           Set-ExecutionPolicy -Scope Process Bypass -Force
           & .\scripts\install.ps1 -Root "$env:RUNNER_TEMP\bedrock-network"
 
-          # Ship the same Temurin JDK 21 used to validate WaterdogPE, so the
-          # downloadable Windows package can run fully offline without a host JDK.
+          # Bundle the Temurin JDK 21 used to validate WaterdogPE.
           $root = Join-Path $env:RUNNER_TEMP "bedrock-network"
           $javaHome = $env:JAVA_HOME
           if (-not (Test-Path -LiteralPath (Join-Path $javaHome "bin\java.exe") -PathType Leaf)) {
@@ -128,8 +127,7 @@ jobs:
             throw "Bundled Java runtime is incomplete."
           }
 
-          # Include the official Microsoft VC++ redistributable needed by the
-          # packaged Windows PHP runtime and verify its Authenticode signature.
+          # Include and authenticate Microsoft's official VC++ redistributable.
           $vcRedist = Join-Path $root "tools\vc_redist.x64.exe"
           Invoke-WebRequest -UseBasicParsing -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile $vcRedist
           $signature = Get-AuthenticodeSignature -FilePath $vcRedist
@@ -145,8 +143,7 @@ jobs:
             Its Authenticode signature is checked during package creation.
 
           The Windows runtime archive is stored without ZIP compression because its
-          PHP/JAR/PHAR/JDK members are already compressed or binary. This keeps
-          extraction simple and avoids spending CPU re-compressing runtime files.
+          PHP/JAR/PHAR/JDK members are already compressed or binary.
           "@
           Set-Content -LiteralPath (Join-Path $root "tools\WINDOWS-OFFLINE-RUNTIME.txt") -Value $runtimeNotes -Encoding UTF8
 
@@ -221,9 +218,7 @@ jobs:
         run: |
           $root = Join-Path $env:RUNNER_TEMP "bedrock-network"
           $archive = Join-Path $env:RUNNER_TEMP "bedrock-network-windows-x64.zip"
-          # Store each member without re-compression. PHP/JDK/JAR/PHAR binaries are
-          # already compressed or entropy-dense; this also makes the Windows ZIP
-          # a complete, self-contained offline runtime distribution.
+          # Avoid recompressing PHP/JDK/JAR/PHAR runtime files.
           Compress-Archive -Path "$root\*" -DestinationPath $archive -CompressionLevel NoCompression
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
           [IO.File]::WriteAllText("$archive.sha256", "$hash  bedrock-network-windows-x64.zip" + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false)))
@@ -271,8 +266,6 @@ jobs:
             (cd release-assets && sha256sum --check "bedrock-network-$platform-x64.zip.sha256")
           done
 
-          # Windows is the 500 MB target requested for this release. Decimal MB
-          # is used for the minimum; retain the 500 MiB hard per-file ceiling.
           windows_bytes="$(stat -c '%s' "$windows_archive")"
           if (( windows_bytes < 500000000 )); then
             echo "Windows package is below 500 MB: $windows_bytes bytes" >&2
@@ -289,6 +282,7 @@ jobs:
           fi
           echo "Verified Windows ZIP: $windows_bytes bytes ($((windows_bytes / 1000000)) MB decimal)."
           echo "Verified Linux ZIP: $linux_bytes bytes."
+
       - name: Create or refresh the downloadable GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -306,166 +300,13 @@ jobs:
           cat > "$notes" <<'NOTES'
           ## Bedrock Network — PocketMine API 5
 
-          This release contains complete, checksum-verified Linux x86_64 and Windows Server x64 packages. The Windows ZIP is a 500 MB decimal offline distribution and includes a portable Temurin JDK 21 and the Microsoft Visual C++ 2015-2022 x64 Redistributable installer.
+          This release contains checksum-verified Linux x86_64 and Windows Server x64 packages. The Windows ZIP is a 500 MB decimal offline distribution and includes a portable Temurin JDK 21 and the Microsoft Visual C++ 2015-2022 x64 Redistributable installer.
 
           Included: WaterdogPE proxy, Lobby and Roleplay backends, NetworkSuite authentication/economy/roleplay/moderation, pinned plugins including Roleplay region protection, startup/install scripts and network configuration.
 
           Xbox Live authentication is OFF by default. Offline mode cannot verify ownership of an unused Gamertag; enable Xbox Live authentication before exposing a public production server, or strictly limit privileged roles and monitor first-time registrations.
 
-          Verify each archive with its accompanying SHA-256 file before extraction. The Windows archive is packaged without ZIP recompression for faster, predictable extraction of the bundled runtimes. See the repository README and SECURITY.md for setup, firewall and backup guidance.
-          NOTES
-
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" "${assets[@]}" --clobber --repo "$GITHUB_REPOSITORY"
-          else
-            gh release create "$TAG" "${assets[@]}" \
-              --target "$GITHUB_SHA" \
-              --title "Bedrock Network $TAG" \
-              --notes-file "$notes" \
-              --repo "$GITHUB_REPOSITORY"
-          fi
- -Quiet)) {
-            throw "Xbox Live must default to OFF."
-          }
-          foreach ($node in @("lobby", "roleplay")) {
-            if (-not (Select-String -Path "$root\$node\server.properties" -Pattern '^server-ip=127\.0\.0\.1$' -Quiet)) { throw "$node is not loopback-bound." }
-            if (-not (Select-String -Path "$root\$node\server.properties" -Pattern '^xbox-auth=false$' -Quiet)) { throw "$node backend Xbox auth must be off behind Waterdog." }
-            if (-not (Select-String -Path "$root\$node\pocketmine.yml" -Pattern '^\s*verify-xuid: false$' -Quiet)) { throw "$node XUID forwarding is not configured." }
-
-            foreach ($config in @("RankSystem\ranks.yml", "ScoreHud\scorehud.yml")) {
-              if (-not (Test-Path -LiteralPath "$root\$node\plugin_data\$config" -PathType Leaf)) { throw "$node plugin config $config is missing." }
-            }
-            if (-not (Select-String -Path "$root\$node\plugin_data\RankSystem\config.yml" -Pattern 'shared-data/RankSystem.db' -Quiet)) { throw "$node RankSystem is not pointed to shared SQLite." }
-            if (-not (Select-String -Path "$root\$node\plugin_data\NetworkSuite\config.yml" -Pattern 'shared-data/NetworkSuite' -Quiet)) { throw "$node NetworkSuite moderation storage is not shared." }
-            if (-not (Select-String -Path "$root\$node\plugin_data\BanSystem\config.yml" -Pattern '^  ban_system: false$' -Quiet)) { throw "$node local ban system must be disabled." }
-            if (-not (Select-String -Path "$root\$node\plugin_data\BadWordBlocker\config.yml" -Pattern '^  kick: 0$' -Quiet)) { throw "$node chat filter must not auto-kick." }
-          }
-          if (-not (Test-Path -LiteralPath "$root\shared-data\RankSystem.db" -PathType Leaf)) { throw "Shared RankSystem SQLite database was not initialized." }
-
-          & "$root\scripts\set-xbox-auth.ps1" -Root $root -Enabled
-          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: true$' -Quiet)) { throw "Xbox Live enable switch failed." }
-          & "$root\scripts\set-xbox-auth.ps1" -Root $root
-          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: false$' -Quiet)) { throw "Xbox Live disable switch failed." }
-
-      - name: Create Windows runtime ZIP and SHA-256
-        shell: pwsh
-        run: |
-          $root = Join-Path $env:RUNNER_TEMP "bedrock-network"
-          $archive = Join-Path $env:RUNNER_TEMP "bedrock-network-windows-x64.zip"
-          Compress-Archive -Path "$root\*" -DestinationPath $archive -CompressionLevel Optimal
-          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
-          [IO.File]::WriteAllText("$archive.sha256", "$hash  bedrock-network-windows-x64.zip" + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false)))
-          Copy-Item $archive $env:GITHUB_WORKSPACE
-          Copy-Item "$archive.sha256" $env:GITHUB_WORKSPACE
-          Get-Item $archive | Select-Object Name, Length
-      - name: Upload downloadable Windows server pack
-        uses: actions/upload-artifact@v7
-        with:
-          name: bedrock-network-windows-x64
-          path: |
-            bedrock-network-windows-x64.zip
-            bedrock-network-windows-x64.zip.sha256
-          compression-level: 0
-          retention-days: 90
-
-  publish-release:
-    name: Publish versioned GitHub Release
-    if: github.ref == 'refs/heads/main'
-    needs:
-      - linux-package
-      - windows-package
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - name: Download Linux and Windows packages
-        uses: actions/download-artifact@v8
-        with:
-          path: release-assets
-          pattern: bedrock-network-*-x64
-          merge-multiple: true
-
-      - name: Create multi-platform offline bundle
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          cd release-assets
-          cat > MULTI-PLATFORM-README.txt <<'BUNDLE'
-          BEDROCK NETWORK - MULTI-PLATFORM OFFLINE BUNDLE
-
-          This bundle contains both complete platform ZIPs and their SHA-256 files.
-          Extract the Linux ZIP on Linux x86_64 or the Windows ZIP on Windows Server x64.
-          Do not copy one platform's PHP runtime or executable files onto the other OS.
-          Read each platform package's README/repository instructions before starting.
-          BUNDLE
-          zip -0 -q bedrock-network-multi-platform-offline-bundle.zip \
-            bedrock-network-linux-x64.zip \
-            bedrock-network-linux-x64.zip.sha256 \
-            bedrock-network-windows-x64.zip \
-            bedrock-network-windows-x64.zip.sha256 \
-            MULTI-PLATFORM-README.txt
-          sha256sum bedrock-network-multi-platform-offline-bundle.zip > bedrock-network-multi-platform-offline-bundle.zip.sha256
-
-      - name: Verify release assets and 500 MiB aggregate limit
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          archives=(
-            "release-assets/bedrock-network-linux-x64.zip"
-            "release-assets/bedrock-network-windows-x64.zip"
-            "release-assets/bedrock-network-multi-platform-offline-bundle.zip"
-          )
-          total_bytes=0
-          for platform in linux windows; do
-            archive="release-assets/bedrock-network-$platform-x64.zip"
-            checksum="$archive.sha256"
-            test -s "$archive"
-            test -s "$checksum"
-            (cd release-assets && sha256sum --check "bedrock-network-$platform-x64.zip.sha256")
-          done
-          test -s "release-assets/bedrock-network-multi-platform-offline-bundle.zip.sha256"
-          (cd release-assets && sha256sum --check "bedrock-network-multi-platform-offline-bundle.zip.sha256")
-          for archive in "${archives[@]}"; do
-            size="$(stat -c '%s' "$archive")"
-            total_bytes=$((total_bytes + size))
-            if (( size > 500 * 1024 * 1024 )); then
-              echo "Archive exceeds the 500 MiB per-file limit: $archive ($size bytes)" >&2
-              exit 1
-            fi
-          done
-          if (( total_bytes > 500 * 1024 * 1024 )); then
-            echo "Combined ZIP payload exceeds 500 MiB: $total_bytes bytes" >&2
-            exit 1
-          fi
-          echo "Verified aggregate release ZIP payload: $total_bytes bytes ($((total_bytes / 1024 / 1024)) MiB)."
-
-      - name: Create or refresh the downloadable GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: v1.0.${{ github.run_number }}
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          assets=(
-            "release-assets/bedrock-network-linux-x64.zip"
-            "release-assets/bedrock-network-linux-x64.zip.sha256"
-            "release-assets/bedrock-network-windows-x64.zip"
-            "release-assets/bedrock-network-windows-x64.zip.sha256"
-            "release-assets/bedrock-network-multi-platform-offline-bundle.zip"
-            "release-assets/bedrock-network-multi-platform-offline-bundle.zip.sha256"
-          )
-          notes="$RUNNER_TEMP/bedrock-network-release-notes.md"
-          cat > "$notes" <<'NOTES'
-          ## Bedrock Network — PocketMine API 5
-
-          This release contains complete, checksum-verified Linux x86_64 and Windows Server x64 packages, plus a single-download offline bundle containing both platform ZIPs and their checksums.
-
-          Included: WaterdogPE proxy, Lobby and Roleplay backends, NetworkSuite authentication/economy/roleplay/moderation, pinned plugins including Roleplay region protection, startup/install scripts and network configuration.
-
-          Xbox Live authentication is OFF by default. Offline mode cannot verify ownership of an unused Gamertag; enable Xbox Live authentication before exposing a public production server, or strictly limit privileged roles and monitor first-time registrations.
-
-          Verify each archive with its accompanying SHA-256 file before extraction. See the repository README and SECURITY.md for setup, firewall and backup guidance.
+          Verify each archive with its accompanying SHA-256 file before extraction. The Windows archive is packaged without ZIP recompression. See the repository README and SECURITY.md for setup, firewall and backup guidance.
           NOTES
 
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
