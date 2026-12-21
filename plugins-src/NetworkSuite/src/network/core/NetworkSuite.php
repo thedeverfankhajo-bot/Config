@@ -279,7 +279,7 @@ final class NetworkSuite extends PluginBase implements Listener{
         }
     }
 
-    public function onCommand(CommandEvent $event) : void{
+    public function onServerCommandEvent(CommandEvent $event) : void{
         $player = $event->getSender();
         if(!$player instanceof Player || $this->mode !== "lobby" || $this->isAuthenticated($player)){
             return;
