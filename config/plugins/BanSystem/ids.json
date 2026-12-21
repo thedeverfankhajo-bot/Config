@@ -1,0 +1,13 @@
+{
+  "banIds": [
+    {"id": 1, "reason": "Cheating", "duration": "30d"},
+    {"id": 2, "reason": "Exploiting", "duration": "7d"},
+    {"id": 3, "reason": "Severe harassment", "duration": "7d"},
+    {"id": 4, "reason": "Impersonation", "duration": "3d"}
+  ],
+  "muteIds": [
+    {"id": 1, "reason": "Abusive language", "duration": "1h"},
+    {"id": 2, "reason": "Spam", "duration": "30m"},
+    {"id": 3, "reason": "Advertising", "duration": "1d"}
+  ]
+}
