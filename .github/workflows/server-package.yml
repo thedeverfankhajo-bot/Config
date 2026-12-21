@@ -192,7 +192,9 @@ jobs:
           if ($vcSignature.Status -ne "Valid" -or $vcSignature.SignerCertificate.Subject -notmatch "Microsoft Corporation") {
             throw "Bundled VC++ redistributable signature validation failed."
           }
-          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: false
+          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: false$' -Quiet)) {
+            throw "Xbox Live must default to OFF."
+          }
           foreach ($node in @("lobby", "roleplay")) {
             if (-not (Select-String -Path "$root\$node\server.properties" -Pattern '^server-ip=127\.0\.0\.1$' -Quiet)) { throw "$node is not loopback-bound." }
             if (-not (Select-String -Path "$root\$node\server.properties" -Pattern '^xbox-auth=false$' -Quiet)) { throw "$node backend Xbox auth must be off behind Waterdog." }
