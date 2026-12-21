@@ -9,7 +9,5 @@ roleplay:
   miner-block-reward: 2
   builder-block-reward: 1
   jobs:
-    miner: "معدن‌کار؛ دریافت پاداش با شکستن بلوک"
-    builder: "سازنده؛ دریافت پاداش با ساخت‌وساز"
-    farmer: "کشاورز؛ شغل نمایشی برای توسعهٔ آینده"
-    courier: "پیک؛ شغل نمایشی برای توسعهٔ آینده"
+    miner: "Miner: earn a small reward from mining (cooldown applies)"
+    builder: "Builder: earn a small reward from building (cooldown applies)"
