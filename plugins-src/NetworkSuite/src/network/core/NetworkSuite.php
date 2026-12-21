@@ -39,11 +39,19 @@ final class NetworkSuite extends PluginBase implements Listener{
             $this->mode = "lobby";
         }
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
+        $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
+            foreach($this->getServer()->getOnlinePlayers() as $onlinePlayer){
+                $this->enforceNetworkBan($onlinePlayer);
+            }
+        }), 40);
         $this->getLogger()->info("NetworkSuite enabled in " . strtoupper($this->mode) . " mode.");
     }
 
     public function onJoin(PlayerJoinEvent $event) : void{
         $player = $event->getPlayer();
+        if($this->enforceNetworkBan($player)){
+            return;
+        }
         if($this->mode === "lobby"){
             $this->getScheduler()->scheduleDelayedTask(new ClosureTask(function() use ($player) : void{
                 if($player->isConnected()){
@@ -238,6 +246,16 @@ final class NetworkSuite extends PluginBase implements Listener{
     }
 
     public function onChat(PlayerChatEvent $event) : void{
+        $player = $event->getPlayer();
+        $mute = $this->getActiveModerationRecord("mutes", strtolower($player->getName()));
+        if($mute !== null){
+            $event->setCancelled();
+            $player->sendMessage("§cYou are muted: §7" . (string) ($mute["reason"] ?? "No reason supplied."));
+            if((int) ($mute["expires_at"] ?? 0) > 0){
+                $player->sendMessage("§7Expires: §f" . date("Y-m-d H:i:s", (int) $mute["expires_at"]) . " UTC");
+            }
+            return;
+        }
         if($this->mode === "lobby" && !$this->isAuthenticated($event->getPlayer())){
             $event->setCancelled();
             $event->getPlayer()->sendMessage("§cPlease authenticate using the login form first.");
@@ -402,6 +420,10 @@ final class NetworkSuite extends PluginBase implements Listener{
 
     public function onCommand(CommandSender $sender, Command $command, string $label, array $args) : bool{
         $name = strtolower($command->getName());
+
+        if($this->handleModerationCommand($sender, $name, $args)){
+            return true;
+        }
 
         if($name === "setmoney"){
             if($this->mode !== "roleplay"){
@@ -575,7 +597,318 @@ final class NetworkSuite extends PluginBase implements Listener{
         return false;
     }
 
+
+    /**
+     * Shared network sanctions are stored outside each backend's plugin_data.
+     * The lock file + atomic rename make read/modify/write safe across the
+     * independent Lobby and Roleplay PHP processes on the same VPS.
+     *
+     * @template T
+     * @param callable(array<string, mixed>&):T $callback
+     * @return T
+     */
+    private function withSharedJsonStore(string $file, callable $callback) : mixed{
+        $directory = trim((string) $this->getConfig()->getNested("storage.shared-directory", ""));
+        if($directory === ""){
+            $directory = $this->getDataFolder() . "shared" . DIRECTORY_SEPARATOR;
+        }
+        $directory = rtrim($directory, "/\\\\") . DIRECTORY_SEPARATOR;
+        if(!is_dir($directory) && !@mkdir($directory, 0770, true) && !is_dir($directory)){
+            throw new \RuntimeException("Unable to create shared data directory: " . $directory);
+        }
+
+        $path = $directory . $file;
+        $lockPath = $path . ".lock";
+        $lock = fopen($lockPath, "c+");
+        if($lock === false){
+            throw new \RuntimeException("Unable to open shared data lock: " . $lockPath);
+        }
+        try{
+            if(!flock($lock, LOCK_EX)){
+                throw new \RuntimeException("Unable to lock shared data file: " . $lockPath);
+            }
+
+            $raw = is_file($path) ? file_get_contents($path) : "";
+            if($raw === false){
+                throw new \RuntimeException("Unable to read shared data file: " . $path);
+            }
+            try{
+                $decoded = trim($raw) === "" ? [] : json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+            }catch(\JsonException $exception){
+                throw new \RuntimeException("Shared moderation JSON is invalid; refusing to overwrite it: " . $path, 0, $exception);
+            }
+            if(!is_array($decoded)){
+                throw new \RuntimeException("Shared moderation JSON must contain an object: " . $path);
+            }
+
+            $result = $callback($decoded);
+            $encoded = json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            $temporary = tempnam($directory, ".moderation-");
+            if($temporary === false){
+                throw new \RuntimeException("Unable to create temporary shared data file in: " . $directory);
+            }
+            try{
+                $handle = fopen($temporary, "wb");
+                if($handle === false){
+                    throw new \RuntimeException("Unable to write temporary shared data file: " . $temporary);
+                }
+                try{
+                    $written = fwrite($handle, $encoded);
+                    if($written === false || $written !== strlen($encoded)){
+                        throw new \RuntimeException("Incomplete write to shared data file: " . $temporary);
+                    }
+                    if(!fflush($handle)){
+                        throw new \RuntimeException("Unable to flush shared data file: " . $temporary);
+                    }
+                    if(function_exists("fsync")){
+                        @fsync($handle);
+                    }
+                }finally{
+                    fclose($handle);
+                }
+                @chmod($temporary, 0660);
+                if(!rename($temporary, $path)){
+                    throw new \RuntimeException("Unable to atomically replace shared data file: " . $path);
+                }
+            }finally{
+                if(is_file($temporary)){
+                    @unlink($temporary);
+                }
+            }
+
+            flock($lock, LOCK_UN);
+            return $result;
+        }finally{
+            fclose($lock);
+        }
+    }
+
+    private function addModerationAudit(array &$database, string $action, string $target, string $moderator, string $reason) : void{
+        if(!isset($database["audit"]) || !is_array($database["audit"])){
+            $database["audit"] = [];
+        }
+        $database["audit"][] = [
+            "time" => time(),
+            "action" => $action,
+            "target" => $target,
+            "moderator" => $moderator,
+            "reason" => $reason
+        ];
+        if(count($database["audit"]) > 1000){
+            $database["audit"] = array_slice($database["audit"], -1000);
+        }
+    }
+
+    private function sanitizeModerationName(string $name) : ?string{
+        $name = trim($name);
+        if($name === "" || strlen($name) > 32 || preg_match('/^[A-Za-z0-9_ ]+$/', $name) !== 1){
+            return null;
+        }
+        return strtolower($name);
+    }
+
+    private function parseModerationDuration(string $duration) : ?int{
+        $duration = strtolower(trim($duration));
+        if($duration === "" || preg_replace('/\d+[smhdw]/', "", $duration) !== ""){
+            return null;
+        }
+        preg_match_all('/(\d+)([smhdw])/', $duration, $matches, PREG_SET_ORDER);
+        if(count($matches) === 0){
+            return null;
+        }
+        $multipliers = ["s" => 1, "m" => 60, "h" => 3600, "d" => 86400, "w" => 604800];
+        $seconds = 0;
+        foreach($matches as $match){
+            $seconds += (int) $match[1] * $multipliers[$match[2]];
+            if($seconds > 315360000){
+                return null;
+            }
+        }
+        return $seconds > 0 ? $seconds : null;
+    }
+
+    private function getActiveModerationRecord(string $bucket, string $key) : ?array{
+        return $this->withSharedJsonStore("moderation.json", function(array &$database) use ($bucket, $key) : ?array{
+            if(!isset($database[$bucket]) || !is_array($database[$bucket]) || !isset($database[$bucket][$key]) || !is_array($database[$bucket][$key])){
+                return null;
+            }
+            $record = $database[$bucket][$key];
+            $expires = (int) ($record["expires_at"] ?? 0);
+            if($expires > 0 && $expires <= time()){
+                unset($database[$bucket][$key]);
+                $this->addModerationAudit($database, "expire-" . $bucket, $key, "SYSTEM", "Sanction expired");
+                return null;
+            }
+            return $record;
+        });
+    }
+
+    private function enforceNetworkBan(Player $player) : bool{
+        $ban = $this->getActiveModerationRecord("bans", strtolower($player->getName()));
+        if($ban === null){
+            return false;
+        }
+        $reason = (string) ($ban["reason"] ?? "No reason supplied.");
+        $player->kick("Network ban: " . $reason);
+        return true;
+    }
+
+    private function handleModerationCommand(CommandSender $sender, string $name, array $args) : bool{
+        $permissions = [
+            "netban" => "networksuite.moderation.ban",
+            "nettempban" => "networksuite.moderation.ban",
+            "netunban" => "networksuite.moderation.ban",
+            "netmute" => "networksuite.moderation.mute",
+            "nettempmute" => "networksuite.moderation.mute",
+            "netunmute" => "networksuite.moderation.mute",
+            "netwarn" => "networksuite.moderation.warn",
+            "netwarnings" => "networksuite.moderation.view",
+            "netclearwarns" => "networksuite.moderation.clearwarnings"
+        ];
+        if(!isset($permissions[$name])){
+            return false;
+        }
+        if(!$sender->hasPermission($permissions[$name])){
+            $sender->sendMessage("§cYou do not have permission to use this moderation command.");
+            return true;
+        }
+        if(!isset($args[0])){
+            $sender->sendMessage("§eUsage: /" . $name . " <player> [duration] <reason>");
+            return true;
+        }
+        $target = $this->sanitizeModerationName((string) $args[0]);
+        if($target === null){
+            $sender->sendMessage("§cInvalid player name.");
+            return true;
+        }
+        $moderator = $sender->getName();
+
+        if($name === "netunban" || $name === "netunmute" || $name === "netclearwarns"){
+            $bucket = $name === "netunban" ? "bans" : ($name === "netunmute" ? "mutes" : "warnings");
+            $removed = $this->withSharedJsonStore("moderation.json", function(array &$database) use ($bucket, $target, $moderator, $name) : bool{
+                $exists = isset($database[$bucket]) && is_array($database[$bucket]) && array_key_exists($target, $database[$bucket]);
+                if($exists){
+                    unset($database[$bucket][$target]);
+                    $this->addModerationAudit($database, $name, $target, $moderator, "Manual removal");
+                }
+                return $exists;
+            });
+            $sender->sendMessage($removed ? "§aNetwork moderation record removed for " . $target . "." : "§eNo active record was found for " . $target . ".");
+            return true;
+        }
+
+        if($name === "netwarnings"){
+            $warnings = $this->withSharedJsonStore("moderation.json", function(array &$database) use ($target) : array{
+                $records = $database["warnings"][$target] ?? [];
+                return is_array($records) ? $records : [];
+            });
+            $sender->sendMessage("§6Warnings for §f" . $target . "§6: §e" . count($warnings));
+            foreach(array_slice($warnings, -10) as $index => $warning){
+                if(is_array($warning)){
+                    $sender->sendMessage("§7" . ($index + 1) . ". §f" . (string) ($warning["reason"] ?? "No reason") . " §8(" . date("Y-m-d", (int) ($warning["time"] ?? time())) . ")");
+                }
+            }
+            return true;
+        }
+
+        $duration = null;
+        $reasonIndex = 1;
+        if($name === "nettempban" || $name === "nettempmute"){
+            if(!isset($args[1]) || ($duration = $this->parseModerationDuration((string) $args[1])) === null){
+                $sender->sendMessage("§eUse a duration such as 30m, 12h, 7d or 2w.");
+                return true;
+            }
+            $reasonIndex = 2;
+        }
+        $reason = trim(implode(" ", array_slice($args, $reasonIndex)));
+        if($reason === ""){
+            $sender->sendMessage("§eA reason is required.");
+            return true;
+        }
+        $reason = substr(preg_replace('/[\r\n\x00-\x1F]+/', " ", $reason) ?? "Policy violation", 0, 180);
+        $expiresAt = $duration === null ? null : time() + $duration;
+
+        if($name === "netban" || $name === "nettempban" || $name === "netmute" || $name === "nettempmute"){
+            $bucket = ($name === "netban" || $name === "nettempban") ? "bans" : "mutes";
+            $record = [
+                "player" => $target,
+                "reason" => $reason,
+                "moderator" => $moderator,
+                "created_at" => time(),
+                "expires_at" => $expiresAt
+            ];
+            $stored = $this->withSharedJsonStore("moderation.json", function(array &$database) use ($bucket, $target, $record, $moderator, $reason, $name) : bool{
+                if(!isset($database[$bucket]) || !is_array($database[$bucket])){
+                    $database[$bucket] = [];
+                }
+                $database[$bucket][$target] = $record;
+                $this->addModerationAudit($database, $name, $target, $moderator, $reason);
+                return true;
+            });
+            if($bucket === "bans"){
+                foreach($this->getServer()->getOnlinePlayers() as $online){
+                    if(strtolower($online->getName()) === $target){
+                        $online->kick("Network ban: " . $reason);
+                    }
+                }
+            }
+            $sender->sendMessage("§aNetwork " . ($bucket === "bans" ? "ban" : "mute") . " saved for §f" . $target . "§a.");
+            if($expiresAt !== null){
+                $sender->sendMessage("§7Expires: §f" . date("Y-m-d H:i:s", $expiresAt) . " UTC");
+            }
+            return true;
+        }
+
+        if($name === "netwarn"){
+            $result = $this->withSharedJsonStore("moderation.json", function(array &$database) use ($target, $moderator, $reason) : array{
+                if(!isset($database["warnings"]) || !is_array($database["warnings"])){
+                    $database["warnings"] = [];
+                }
+                if(!isset($database["warnings"][$target]) || !is_array($database["warnings"][$target])){
+                    $database["warnings"][$target] = [];
+                }
+                $database["warnings"][$target][] = [
+                    "time" => time(),
+                    "moderator" => $moderator,
+                    "reason" => $reason
+                ];
+                $count = count($database["warnings"][$target]);
+                $this->addModerationAudit($database, "warn", $target, $moderator, $reason);
+                $maxWarnings = max(0, (int) $this->getConfig()->getNested("moderation.max-warnings", 4));
+                $autoMuteSeconds = max(0, (int) $this->getConfig()->getNested("moderation.auto-mute-seconds", 21600));
+                $autoMuted = $maxWarnings > 0 && $autoMuteSeconds > 0 && $count >= $maxWarnings;
+                if($autoMuted){
+                    if(!isset($database["mutes"]) || !is_array($database["mutes"])){
+                        $database["mutes"] = [];
+                    }
+                    $database["mutes"][$target] = [
+                        "player" => $target,
+                        "reason" => "Automatic mute after " . $count . " warnings",
+                        "moderator" => "SYSTEM",
+                        "created_at" => time(),
+                        "expires_at" => time() + $autoMuteSeconds
+                    ];
+                    $database["warnings"][$target] = [];
+                    $this->addModerationAudit($database, "auto-mute", $target, "SYSTEM", "Warning threshold reached");
+                }
+                return ["count" => $count, "auto_muted" => $autoMuted, "duration" => $autoMuteSeconds];
+            });
+            $sender->sendMessage("§aWarning recorded for §f" . $target . "§a. Total: §e" . $result["count"]);
+            if($result["auto_muted"]){
+                $sender->sendMessage("§eWarning threshold reached. A network mute was applied for " . $result["duration"] . " seconds.");
+                foreach($this->getServer()->getOnlinePlayers() as $online){
+                    if(strtolower($online->getName()) === $target){
+                        $online->sendMessage("§cYou have been muted after reaching the network warning threshold.");
+                    }
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
     private function broadcastLocal(Player $origin, string $message) : void{
+
         $radius = max(5, (int) $this->getConfig()->getNested("roleplay.local-chat-radius", 60));
         $limit = $radius * $radius;
         foreach($this->getServer()->getOnlinePlayers() as $recipient){
