@@ -770,14 +770,15 @@ final class NetworkSuite extends PluginBase implements Listener{
             if(!flock($lock, LOCK_SH)){
                 throw new \RuntimeException("Unable to lock shared data file: " . $path);
             }
-            $raw = is_file($path) ? file_get_contents($path) : "";
+            $readPath = is_file($path) ? $path : ($path . ".bak");
+            $raw = is_file($readPath) ? file_get_contents($readPath) : "";
             if($raw === false){
-                throw new \RuntimeException("Unable to read shared data file: " . $path);
+                throw new \RuntimeException("Unable to read shared data file: " . $readPath);
             }
             try{
                 $decoded = trim($raw) === "" ? [] : json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
             }catch(\JsonException $exception){
-                throw new \RuntimeException("Shared moderation JSON is invalid: " . $path, 0, $exception);
+                throw new \RuntimeException("Shared moderation JSON is invalid: " . $readPath, 0, $exception);
             }
             if(!is_array($decoded)){
                 throw new \RuntimeException("Shared moderation JSON must contain an object: " . $path);
