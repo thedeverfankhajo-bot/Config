@@ -17,14 +17,10 @@ jobs:
           extensions: phar
       - name: PHP syntax and PHAR build
         run: |
-          php -l plugins-src/NetworkSuite/src/network/core/NetworkSuite.php
-          php -l plugins-src/NetworkSuite/src/network/core/AuthForm.php
-          php -l plugins-src/NetworkSuite/src/network/core/LobbyMenuForm.php
+          find plugins-src -name '*.php' -print0 | xargs -0 -n1 php -l
           php -l scripts/build-phar.php
           php -d phar.readonly=0 scripts/build-phar.php plugins-src/NetworkSuite "$RUNNER_TEMP/NetworkSuite.phar"
           test -s "$RUNNER_TEMP/NetworkSuite.phar"
       - name: Shell syntax
         run: |
-          bash -n scripts/install.sh
-          bash -n scripts/secure-downstreams.sh
-          bash -n scripts/start-network.sh
+          for file in scripts/*.sh; do bash -n "$file"; done
