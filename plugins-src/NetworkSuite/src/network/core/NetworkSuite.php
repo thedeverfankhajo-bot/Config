@@ -10,6 +10,7 @@ use pocketmine\event\block\BlockBreakEvent;
 use pocketmine\event\block\BlockPlaceEvent;
 use pocketmine\event\entity\EntityDamageEvent;
 use pocketmine\event\player\PlayerChatEvent;
+use pocketmine\event\player\PlayerCommandPreprocessEvent;
 use pocketmine\event\player\PlayerDropItemEvent;
 use pocketmine\event\player\PlayerInteractEvent;
 use pocketmine\event\player\PlayerJoinEvent;
@@ -275,6 +276,18 @@ final class NetworkSuite extends PluginBase implements Listener{
             }
             $event->setRecipients($recipients);
         }
+    }
+
+    public function onCommandPreprocess(PlayerCommandPreprocessEvent $event) : void{
+        $player = $event->getPlayer();
+        if($this->mode !== "lobby" || $this->isAuthenticated($player)){
+            return;
+        }
+        if(AuthCommandPolicy::allowsUnauthenticatedCommand($event->getMessage())){
+            return;
+        }
+        $event->setCancelled();
+        $player->sendMessage("§cPlease register or log in before using commands.");
     }
 
     public function onMove(PlayerMoveEvent $event) : void{
