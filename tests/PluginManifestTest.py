@@ -102,7 +102,7 @@ def main() -> None:
         license_id = entry.get("license", "")
         if not upstream.startswith("https://"):
             fail(f"{name}.upstream must be an HTTPS source URL")
-        if not re.fullmatch(r"5\\.\\d+\\.0 - 5\\.\\d+\\.0", api):
+        if not re.fullmatch(r"5\.\d+\.0 - 5\.\d+\.0", api):
             fail(f"{name}.api must declare an explicit PocketMine API 5 range")
         if license_id not in {"Apache-2.0", "GPL-3.0", "LGPL-2.1", "MIT"}:
             fail(f"{name}.license is missing or not in the reviewed license allow-list")
