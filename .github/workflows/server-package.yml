@@ -123,6 +123,13 @@ jobs:
           $javaDestination = Join-Path $root "tools\java"
           New-Item -ItemType Directory -Force -Path $javaDestination | Out-Null
           Copy-Item -Path (Join-Path $javaHome "*") -Destination $javaDestination -Recurse -Force
+          # javadoc.jmod is a development-only module and is not required by
+          # the Java VM or WaterdogPE. Omit it to keep the offline bundle under
+          # the requested Windows download ceiling without removing runtime files.
+          $optionalJavadocModule = Join-Path $javaDestination "jmods\jdk.javadoc.jmod"
+          if (Test-Path -LiteralPath $optionalJavadocModule -PathType Leaf) {
+            Remove-Item -LiteralPath $optionalJavadocModule -Force
+          }
           if (-not (Test-Path -LiteralPath (Join-Path $javaDestination "bin\java.exe") -PathType Leaf)) {
             throw "Bundled Java runtime is incomplete."
           }
