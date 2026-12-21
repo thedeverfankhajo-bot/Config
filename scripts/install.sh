@@ -150,21 +150,25 @@ echo "Downloading WaterdogPE release..."
 mkdir -p "$ROOT/proxy"
 release_json="$(mktemp)"
 curl -fsSL https://api.github.com/repos/WaterdogPE/WaterdogPE/releases/latest -o "$release_json"
-waterdog_url="$(python3 - "$release_json" <<'PY'
+read -r waterdog_url waterdog_sha256 < <(python3 - "$release_json" <<'PY'
 import json, sys
 with open(sys.argv[1], encoding="utf-8") as f:
     release = json.load(f)
 assets = release.get("assets", [])
-preferred = [a for a in assets if a.get("name", "").lower() == "waterdog.jar"]
-jars = preferred or [a for a in assets if a.get("name", "").lower().endswith(".jar")]
+jars = [a for a in assets if a.get("name", "").lower() == "waterdog.jar"]
 if not jars:
-    raise SystemExit("No WaterdogPE .jar release asset found.")
-print(jars[0]["browser_download_url"])
+    raise SystemExit("No WaterdogPE Waterdog.jar release asset found.")
+asset = jars[0]
+digest = asset.get("digest", "")
+if not digest.startswith("sha256:"):
+    raise SystemExit("WaterdogPE release does not publish a SHA-256 digest.")
+print(asset["browser_download_url"], digest.split(":", 1)[1])
 PY
-)"
+)
 rm -f "$release_json"
-curl -fL --retry 3 "$waterdog_url" -o "$ROOT/proxy/Waterdog.jar"
+curl -fL --retry 5 --retry-delay 4 "$waterdog_url" -o "$ROOT/proxy/Waterdog.jar"
 [[ -s "$ROOT/proxy/Waterdog.jar" ]] || { echo "Waterdog.jar download is empty." >&2; exit 1; }
+echo "$waterdog_sha256  $ROOT/proxy/Waterdog.jar" | sha256sum -c -
 
 cp "$REPO_ROOT/config/waterdog/config.yml" "$ROOT/proxy/config.yml"
 cat > "$ROOT/proxy/start.sh" <<'EOF'
