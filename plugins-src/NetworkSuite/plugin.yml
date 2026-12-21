@@ -65,6 +65,47 @@ commands:
     description: Set a player's roleplay balance
     usage: /setmoney <player> <amount>
     permission: networksuite.admin
+  netkick:
+    description: Kick a player across the network
+    usage: /netkick <player> <reason>
+    permission: networksuite.moderation.kick
+  netban:
+    description: Permanently ban a player across the network
+    usage: /netban <player> <reason>
+    permission: networksuite.moderation.ban
+  nettempban:
+    description: Temporarily ban a player across the network
+    usage: /nettempban <player> <duration> <reason>
+    permission: networksuite.moderation.ban
+  netunban:
+    description: Remove a network ban
+    usage: /netunban <player>
+    permission: networksuite.moderation.ban
+  netmute:
+    description: Permanently mute a player across the network
+    usage: /netmute <player> <reason>
+    permission: networksuite.moderation.mute
+  nettempmute:
+    description: Temporarily mute a player across the network
+    usage: /nettempmute <player> <duration> <reason>
+    permission: networksuite.moderation.mute
+  netunmute:
+    description: Remove a network mute
+    usage: /netunmute <player>
+    permission: networksuite.moderation.mute
+  netwarn:
+    description: Add a network warning
+    usage: /netwarn <player> <reason>
+    permission: networksuite.moderation.warn
+  netwarnings:
+    description: View network warning history
+    usage: /netwarnings <player>
+    aliases: [netwarns]
+    permission: networksuite.moderation.view
+  netclearwarns:
+    description: Clear network warning history
+    usage: /netclearwarns <player>
+    permission: networksuite.moderation.clearwarnings
 permissions:
   networksuite.auth:
     default: true
@@ -73,4 +114,16 @@ permissions:
   networksuite.rp:
     default: true
   networksuite.admin:
+    default: op
+  networksuite.moderation.kick:
+    default: op
+  networksuite.moderation.ban:
+    default: op
+  networksuite.moderation.mute:
+    default: op
+  networksuite.moderation.warn:
+    default: op
+  networksuite.moderation.view:
+    default: op
+  networksuite.moderation.clearwarnings:
     default: op
