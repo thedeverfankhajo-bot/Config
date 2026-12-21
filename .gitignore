@@ -1,0 +1,13 @@
+# Runtime files
+*.phar
+*.jar
+*.log
+*.pid
+*.zip
+*.tar.gz
+server.properties
+pocketmine.yml
+players/
+worlds/
+plugins/*/accounts.json
+plugins/*/roleplay.json
