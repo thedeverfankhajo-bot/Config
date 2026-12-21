@@ -28,9 +28,9 @@ commands:
     description: Return to the network lobby
     usage: /hub
     permission: networksuite.rp
-  me:
-    description: Perform a roleplay action
-    usage: /me <action>
+  rpme:
+    description: Perform a local roleplay action
+    usage: /rpme <action>
     permission: networksuite.rp
   do:
     description: Describe a roleplay scene
