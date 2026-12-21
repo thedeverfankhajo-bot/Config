@@ -34,3 +34,10 @@ plugins:
     scope: [roleplay]
     source: "https://plugins.vanillamine.com/get/ClaimAndProtect"
     sha256: "12ab64d02827c1484508e450ea21b83643b6168110f6316a0a98c4a07fabc812"
+  SimplePacketHandler:
+    version: "0.1.6"
+    type: "virion-injected"
+    scope: [roleplay]
+    source: "https://github.com/Muqsit/SimplePacketHandler/releases/download/0.1.6/SimplePacketHandler_dev-32.phar"
+    sha256: "72e063235dc3c29c977d16b1ea8677813baa1d42bbce1fe8ec3b3107a9f60f70"
+    purpose: "Injected into ClaimAndProtect.phar at install time; no development-only loader is deployed."
