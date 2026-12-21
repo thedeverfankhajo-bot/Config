@@ -29,3 +29,19 @@ plugins:
     scope: [lobby, roleplay]
     source: "https://plugins.vanillamine.com/get/FloatingText"
     sha256: "6fa940fbd1a262fe35d0817b5d2c248dd83aff1a18c420169f295830d37eaacb"
+  WDPEPMTransfer:
+    version: "1.0.0"
+    scope: [lobby, roleplay]
+    source: "https://plugins.vanillamine.com/get/WDPEPMTransfer"
+    upstream: "https://github.com/xwertxy/WDPEPMTransfer"
+    api: "5.0.0 - 5.99.0"
+    license: "LGPL-2.1"
+    sha256: "256490f35d01930ce7a0c2f71e736de3fa00684c3ee9358fbc9df61315f128d1"
+  MultiWorld:
+    version: "2.1.2"
+    scope: [roleplay]
+    source: "https://plugins.vanillamine.com/get/MultiWorld"
+    upstream: "https://github.com/CzechPMDevs/MultiWorld"
+    api: "5.36.0 - 5.99.0"
+    license: "GPL-3.0"
+    sha256: "6292a9fb112474a3a1b86ae2146dc63532dad9b2d89a0e31a2d2d19b3cc993e7"

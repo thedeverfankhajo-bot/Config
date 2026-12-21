@@ -65,11 +65,21 @@ Admin:
     - networksuite.admin
     - badwordblocker.manage
     - floatingtext.command
-    - claimandprotect.command.admin
-    - claimandprotect.admin.settings
-    - claimandprotect.admin.tp
-    - claimandprotect.admin.myland
-    - claimandprotect.admin.remove
+    - multiworld.command
+    - multiworld.command.create
+    - multiworld.command.debug
+    - multiworld.command.delete
+    - multiworld.command.duplicate
+    - multiworld.command.help
+    - multiworld.command.info
+    - multiworld.command.list
+    - multiworld.command.load
+    - multiworld.command.manage
+    - multiworld.command.rename
+    - multiworld.command.setlobby
+    - multiworld.command.setspawn
+    - multiworld.command.teleport
+    - multiworld.command.unload
     - bansystem.command.chat_mute
     - bansystem.command.vanish
     - ranksystem.command.create

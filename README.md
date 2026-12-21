@@ -25,10 +25,10 @@ The original PocketMine-MP upstream was archived in July 2026 and its last offic
 | BadWordBlocker 2.0.4 | Lobby + Roleplay | Profanity, duplicate/spam, caps, address and sign filtering |
 | BanSystem 3.2.0 | Lobby + Roleplay | Staff tools: freeze, spectate, vanish and local chat mute; its separate ban/mute/warn stores are disabled |
 | FloatingText 1.0.0 | Lobby + Roleplay | Persistent hologram/floating text with player and online placeholders |
-| WDPEPMTransfer | Lobby + Roleplay | Backend-to-backend transfer commands |
-| MultiWorld | Roleplay | Additional world management |
+| WDPEPMTransfer 1.0.0 | Lobby + Roleplay | Backend-to-backend transfer commands |
+| MultiWorld 2.1.2 | Roleplay | Additional world management and custom world generators |
 
-Plugin versions, upstream URLs and SHA-256 pins are recorded in [config/plugins/manifest.yml](config/plugins/manifest.yml). All third-party PHAR downloads are checksum-verified by both installers. ClaimAndProtect 1.0.1 was evaluated but excluded from the downloadable pack because its released PHAR fails at startup on the pinned PM5 runtime with a missing SimplePacketHandler class; the build omits it rather than shipping a crashing Roleplay backend.
+All seven third-party PHAR plugins, their versions, upstream projects, API ranges where published, licenses and SHA-256 pins are recorded in [config/plugins/manifest.yml](config/plugins/manifest.yml). The custom NetworkSuite plugin is built from this repository's source. Both installers verify every downloaded PHAR against its pinned SHA-256. ClaimAndProtect 1.0.1 was evaluated but excluded from the downloadable pack because its released PHAR fails at startup on the pinned PM5 runtime with a missing SimplePacketHandler class; the build omits it rather than shipping a crashing Roleplay backend.
 
 ## Network and firewall
 
@@ -184,7 +184,7 @@ BanSystem's own ban, mute and warning modules are deliberately disabled. Those m
 
 ## Worlds and maps
 
-PocketMine generates a clean default world for each backend. MultiWorld is installed on Roleplay for creating and managing additional worlds. **No custom-built Lobby or Roleplay map is bundled** because no map was provided. Import your own licensed worlds or create them with MultiWorld.
+PocketMine generates a clean default world for each backend. MultiWorld 2.1.2 is installed on Roleplay for world management and custom generators. The Admin rank (and inherited Owner rank) receives the plugin's explicit world-management permissions through RankSystem. Useful console/player commands include `/mw list`, `/mw create`, `/mw load`, `/mw setspawn`, `/mw teleport` and `/mw unload`; see the [upstream MultiWorld project](https://github.com/CzechPMDevs/MultiWorld) for exact arguments and generator options. **No custom-built Lobby or Roleplay map is bundled** because no map was provided. Import your own licensed worlds or create them with MultiWorld.
 
 PocketMine-compatible software is not the official Vanilla Bedrock Dedicated Server. Some Vanilla mechanics, such as full redstone behavior and complete mob AI, are not implemented.
 
