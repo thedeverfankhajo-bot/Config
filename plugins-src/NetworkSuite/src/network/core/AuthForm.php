@@ -18,27 +18,27 @@ final class AuthForm implements Form{
             [
                 "type" => "label",
                 "text" => $this->register
-                    ? "برای ساخت حساب شبکه، یک رمز قوی انتخاب کن."
-                    : "رمز حساب شبکهٔ خود را وارد کن."
+                    ? "Create your network account with a strong password."
+                    : "Enter your network account password."
             ],
             [
                 "type" => "input",
-                "text" => "رمز عبور",
-                "placeholder" => "حداقل 8 کاراکتر",
+                "text" => "Password",
+                "placeholder" => "At least 8 characters",
                 "default" => ""
             ]
         ];
         if($this->register){
             $content[] = [
                 "type" => "input",
-                "text" => "تکرار رمز عبور",
-                "placeholder" => "رمز را دوباره وارد کن",
+                "text" => "Confirm password",
+                "placeholder" => "Enter the password again",
                 "default" => ""
             ];
         }
         return [
             "type" => "custom_form",
-            "title" => $this->register ? "§aثبت‌نام شبکه" : "§bورود به شبکه",
+            "title" => $this->register ? "§aNetwork Registration" : "§bNetwork Login",
             "content" => $content
         ];
     }
