@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 jobs:
-  package:
+  linux-package:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -35,9 +35,9 @@ jobs:
           test -x "$ROOT/scripts/set-xbox-auth.sh"
           test -x "$ROOT/scripts/configure-nethernet-ip.sh"
           grep -Fqx 'online_mode: false' "$ROOT/proxy/config.yml"
-          grep -Fqx '  transport: both' "$ROOT/proxy/config.yml"
-          grep -Fqx '  webrtc_port: 19135' "$ROOT/proxy/config.yml"
-          grep -Fqx '    mode: builtin' "$ROOT/proxy/config.yml"
+          grep -Fqx '  signaling_mode: builtin' "$ROOT/proxy/config.yml"
+          grep -Fqx '  signaling_port: 0' "$ROOT/proxy/config.yml"
+          grep -Fqx '  udp_port: 19135' "$ROOT/proxy/config.yml"
           grep -Fqx 'mode: lobby' "$ROOT/lobby/plugin_data/NetworkSuite/config.yml"
           grep -Fqx 'mode: roleplay' "$ROOT/roleplay/plugin_data/NetworkSuite/config.yml"
           grep -Fqx 'server-ip=127.0.0.1' "$ROOT/lobby/server.properties"
@@ -46,16 +46,14 @@ jobs:
           grep -Fqx 'xbox-auth=false' "$ROOT/roleplay/server.properties"
           grep -Fq 'verify-xuid: false' "$ROOT/lobby/pocketmine.yml"
           grep -Fq 'verify-xuid: false' "$ROOT/roleplay/pocketmine.yml"
-          # Prove that the optional Xbox switch works in both directions.
           bash "$ROOT/scripts/set-xbox-auth.sh" "$ROOT" true
           grep -Fqx 'online_mode: true' "$ROOT/proxy/config.yml"
           bash "$ROOT/scripts/set-xbox-auth.sh" "$ROOT" false
           grep -Fqx 'online_mode: false' "$ROOT/proxy/config.yml"
-          # Test public-address YAML insertion against a disposable config copy.
           mkdir -p "$RUNNER_TEMP/nethernet-check/proxy"
           cp "$ROOT/proxy/config.yml" "$RUNNER_TEMP/nethernet-check/proxy/config.yml"
           PUBLIC_IP=203.0.113.10 bash "$ROOT/scripts/configure-nethernet-ip.sh" "$RUNNER_TEMP/nethernet-check"
-          grep -Fqx '      - "203.0.113.10"' <(sed -n '/advertise_addresses:/,/stun_discovery:/p' "$RUNNER_TEMP/nethernet-check/proxy/config.yml")
+          grep -Fqx '    - "203.0.113.10"' <(sed -n '/advertise_addresses:/,/ice_servers:/p' "$RUNNER_TEMP/nethernet-check/proxy/config.yml")
       - name: Create runtime ZIP and SHA-256
         shell: bash
         run: |
@@ -63,13 +61,79 @@ jobs:
           cd "$RUNNER_TEMP"
           zip -qr bedrock-network-linux-x64.zip bedrock-network
           sha256sum bedrock-network-linux-x64.zip > bedrock-network-linux-x64.zip.sha256
+          cp bedrock-network-linux-x64.zip "$GITHUB_WORKSPACE/"
+          cp bedrock-network-linux-x64.zip.sha256 "$GITHUB_WORKSPACE/"
           du -h bedrock-network-linux-x64.zip
-      - name: Upload downloadable server pack
+      - name: Upload downloadable Linux server pack
         uses: actions/upload-artifact@v4
         with:
           name: bedrock-network-linux-x64
           path: |
-            ${{ runner.temp }}/bedrock-network-linux-x64.zip
-            ${{ runner.temp }}/bedrock-network-linux-x64.zip.sha256
+            bedrock-network-linux-x64.zip
+            bedrock-network-linux-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+
+  windows-package:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Windows runtime and plugins
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy -Scope Process Bypass -Force
+          & .\scripts\install.ps1 -Root "$env:RUNNER_TEMP\bedrock-network"
+      - name: Verify Windows package and security defaults
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "bedrock-network"
+          foreach ($file in @(
+            "proxy\Waterdog.jar",
+            "lobby\plugins\NetworkSuite.phar",
+            "roleplay\plugins\NetworkSuite.phar",
+            "lobby\plugins\WDPEPMTransfer.phar",
+            "roleplay\plugins\WDPEPMTransfer.phar",
+            "roleplay\plugins\MultiWorld.phar",
+            "scripts\start-network.ps1",
+            "scripts\set-xbox-auth.ps1",
+            "scripts\configure-nethernet-ip.ps1"
+          )) {
+            if (-not (Test-Path -LiteralPath (Join-Path $root $file) -PathType Leaf)) { throw "Missing package file: $file" }
+          }
+          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: false$' -Quiet)) { throw "Xbox Live must default to OFF." }
+          foreach ($node in @("lobby", "roleplay")) {
+            if (-not (Select-String -Path "$root\$node\server.properties" -Pattern '^server-ip=127\.0\.0\.1$' -Quiet)) { throw "$node is not loopback-bound." }
+            if (-not (Select-String -Path "$root\$node\server.properties" -Pattern '^xbox-auth=false$' -Quiet)) { throw "$node backend Xbox auth must be off behind Waterdog." }
+            if (-not (Select-String -Path "$root\$node\pocketmine.yml" -Pattern '^\s*verify-xuid: false$' -Quiet)) { throw "$node XUID forwarding is not configured." }
+          }
+          & "$root\scripts\set-xbox-auth.ps1" -Root $root -Enabled
+          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: true$' -Quiet)) { throw "Xbox Live enable switch failed." }
+          & "$root\scripts\set-xbox-auth.ps1" -Root $root
+          if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: false$' -Quiet)) { throw "Xbox Live disable switch failed." }
+      - name: Create runtime ZIP and SHA-256
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "bedrock-network"
+          $archive = Join-Path $env:RUNNER_TEMP "bedrock-network-windows-x64.zip"
+          Compress-Archive -Path "$root\*" -DestinationPath $archive -CompressionLevel Optimal
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText("$archive.sha256", "$hash  bedrock-network-windows-x64.zip" + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false)))
+          Copy-Item $archive $env:GITHUB_WORKSPACE
+          Copy-Item "$archive.sha256" $env:GITHUB_WORKSPACE
+          Get-Item $archive | Select-Object Name, Length
+      - name: Upload downloadable Windows server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-windows-x64
+          path: |
+            bedrock-network-windows-x64.zip
+            bedrock-network-windows-x64.zip.sha256
           compression-level: 0
           retention-days: 90
