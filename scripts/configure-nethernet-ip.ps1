@@ -24,7 +24,7 @@ $address = $parsed.ToString()
 $nl = [Environment]::NewLine
 $quote = [char]34
 $text = [IO.File]::ReadAllText($config)
-$pattern = [regex]::new('(?m)^  advertise_addresses:\r?\n(?:^    - .*(?:\r?\n|$))*')
+$pattern = [regex]::new('(?m)^  advertise_addresses:[^\r\n]*(?:\r?\n    - [^\r\n]*)*')
 if (-not $pattern.IsMatch($text)) { throw "nethernet.advertise_addresses was not found in WaterdogPE configuration." }
 $replacement = "  advertise_addresses:" + $nl + "    - " + $quote + $address + $quote + $nl
 $text = $pattern.Replace($text, $replacement, 1)
