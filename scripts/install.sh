@@ -8,7 +8,7 @@ ROOT="$(mkdir -p "$ROOT" && cd "$ROOT" && pwd)"
 need() {
   command -v "$1" >/dev/null 2>&1 || { echo "Missing required command: $1" >&2; exit 1; }
 }
-for tool in curl tar unzip python3 sha256sum find; do need "$tool"; done
+for tool in curl tar unzip python3 sha256sum find zip; do need "$tool"; done
 command -v java >/dev/null 2>&1 || { echo "Java 17+ is required for WaterdogPE." >&2; exit 1; }
 JAVA_MAJOR="$(java -version 2>&1 | sed -nE 's/.*version "([0-9]+).*/\1/p' | head -n1)"
 if [[ -z "$JAVA_MAJOR" || "$JAVA_MAJOR" -lt 17 ]]; then
@@ -40,23 +40,36 @@ download_plugin() {
   local id="$1"
   local dest="$2"
   local url="https://plugins.vanillamine.com/get/$id"
+  local expected
+  case "$id" in
+    WDPEPMTransfer) expected="256490f35d01930ce7a0c2f71e736de3fa00684c3ee9358fbc9df61315f128d1" ;;
+    MultiWorld) expected="6292a9fb112474a3a1b86ae2146dc63532dad9b2d89a0e31a2d2d19b3cc993e7" ;;
+    *) echo "No pinned SHA-256 is defined for plugin: $id" >&2; exit 1 ;;
+  esac
   curl -fL --retry 3 --retry-delay 2 "$url" -o "$dest"
   [[ -s "$dest" ]] || { echo "Empty plugin download: $id" >&2; exit 1; }
+  printf '%s  %s\n' "$expected" "$dest" | sha256sum -c -
 }
 
 write_properties() {
   local node="$1"
   local port="$2"
   local motd="$3"
+  local gamemode="$4"
+  local difficulty="$5"
   cat > "$node/server.properties" <<EOF
 # Backend is intentionally loopback-only; connect through WaterdogPE.
 motd=$motd
 server-port=$port
 server-ip=127.0.0.1
+level-name=world
 max-players=60
 white-list=false
 announce-player-achievements=false
 spawn-protection=0
+gamemode=$gamemode
+force-gamemode=true
+difficulty=$difficulty
 view-distance=8
 tick-distance=4
 player-idle-timeout=0
@@ -64,6 +77,7 @@ max-threads=4
 enable-query=false
 enable-ipv6=false
 xbox-auth=false
+allow-flight=false
 EOF
 }
 
@@ -112,13 +126,12 @@ download_plugin WDPEPMTransfer "$ROOT/roleplay/plugins/WDPEPMTransfer.phar"
 
 echo "Installing MultiWorld on the roleplay node..."
 download_plugin MultiWorld "$ROOT/roleplay/plugins/MultiWorld.phar"
-# MultiWorld 2.1.2 checksum published by VanillaMine (API 5.36–5.99).
-echo "6292a9fb112474a3a1b86ae2146dc63532dad9b2d89a0e31a2d2d19b3cc993e7  $ROOT/roleplay/plugins/MultiWorld.phar" | sha256sum -c -
+# Both third-party plugin hashes are checked inside download_plugin().
 
 cp "$REPO_ROOT/config/lobby/network-suite.yml" "$ROOT/lobby/plugins/NetworkSuite/config.yml"
 cp "$REPO_ROOT/config/roleplay/network-suite.yml" "$ROOT/roleplay/plugins/NetworkSuite/config.yml"
-write_properties "$ROOT/lobby" 19133 "Bedrock Network | Lobby"
-write_properties "$ROOT/roleplay" 19134 "Bedrock Network | Roleplay"
+write_properties "$ROOT/lobby" 19133 "Bedrock Network | Lobby" 2 0
+write_properties "$ROOT/roleplay" 19134 "Bedrock Network | Roleplay" 0 1
 
 echo "Downloading WaterdogPE release..."
 mkdir -p "$ROOT/proxy"
@@ -159,11 +172,15 @@ bash "$REPO_ROOT/scripts/secure-downstreams.sh" "$ROOT"
 cat > "$ROOT/START-HERE.txt" <<EOF
 Bedrock Network runtime directory
 =================================
-1) Review proxy/config.yml and confirm that the public host uses UDP 19132.
+1) Review proxy/config.yml. The public UDP listener is 19132.
 2) Open ONLY UDP 19132 publicly. Keep backend ports 19133/19134 private.
-3) Start the network with: bash "$REPO_ROOT/scripts/start-network.sh" "$ROOT"
-4) Add the Waterdog IP and UDP port 19132 to Bedrock clients.
-Backend consoles must be shut down cleanly with the PocketMine 'stop' command.
+3) Xbox Live auth is OFF by default. Enable it with:
+   bash "$REPO_ROOT/scripts/set-xbox-auth.sh" "$ROOT" true
+   Disable it with the same command and false.
+4) Start with: bash "$REPO_ROOT/scripts/start-network.sh" "$ROOT"
+5) Add the Waterdog IP and UDP port 19132 to Bedrock clients.
+Offline mode cannot verify ownership of a Gamertag; enable Xbox Live for public production servers.
+Stop each PocketMine backend with the 'stop' command before stopping WaterdogPE.
 EOF
 
 echo
