@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+use network\core\AuthCommandPolicy;
+
 require __DIR__ . "/../plugins-src/NetworkSuite/src/network/core/AuthCommandPolicy.php";
 
 $cases = [
@@ -19,7 +21,7 @@ $cases = [
 ];
 
 foreach($cases as [$command, $expected]){
-    $actual = \\network\\core\\AuthCommandPolicy::allowsUnauthenticatedCommand($command);
+    $actual = AuthCommandPolicy::allowsUnauthenticatedCommand($command);
     if($actual !== $expected){
         throw new RuntimeException(sprintf(
             "Command policy mismatch for '%s': expected %s, got %s",
