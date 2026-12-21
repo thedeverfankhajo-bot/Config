@@ -14,10 +14,10 @@ final class LobbyMenuForm implements Form{
         return [
             "type" => "form",
             "title" => "§bBedrock Network",
-            "content" => "§fبه شبکه خوش آمدی!\n§7از منوی زیر وارد بخش موردنظرت شو.",
+            "content" => "§fWelcome to the network!\n§7Choose where you want to go.",
             "buttons" => [
-                ["text" => "§aورود به Roleplay"],
-                ["text" => "§bراهنما و قوانین"]
+                ["text" => "§aEnter Roleplay"],
+                ["text" => "§bHelp and rules"]
             ]
         ];
     }
@@ -29,7 +29,7 @@ final class LobbyMenuForm implements Form{
         if($data === 0){
             $this->plugin->openRoleplay($player);
         }elseif($data === 1){
-            $player->sendMessage("§6دستورها: §f/rp §7برای رول‌پلی، §f/menu §7برای منو، §f/register §7و §f/login §7برای حساب.");
+            $player->sendMessage("§6Commands: §f/rp §7to join Roleplay, §f/menu §7to open this menu, §f/register §7and §f/login §7for your account.");
         }
     }
 }
