@@ -1,0 +1,15 @@
+mode: roleplay
+transfer:
+  lobby-server: lobby
+roleplay:
+  local-chat-radius: 60
+  starting-balance: 250
+  currency-symbol: "$"
+  reward-cooldown-seconds: 8
+  miner-block-reward: 2
+  builder-block-reward: 1
+  jobs:
+    miner: "معدن‌کار؛ دریافت پاداش با شکستن بلوک"
+    builder: "سازنده؛ دریافت پاداش با ساخت‌وساز"
+    farmer: "کشاورز؛ شغل نمایشی برای توسعهٔ آینده"
+    courier: "پیک؛ شغل نمایشی برای توسعهٔ آینده"
