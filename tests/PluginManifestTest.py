@@ -98,7 +98,25 @@ def main() -> None:
     if entries["MultiWorld"]["scope"] != "[roleplay]":
         fail("MultiWorld must be installed only on Roleplay")
 
-    print(f"Plugin manifest validated: {len(entries)} pinned plugins match both installers.")
+    rank_config = ROOT / "config" / "plugins" / "RankSystem" / "ranks.yml"
+    rank_text = rank_config.read_text(encoding="utf-8")
+    required_world_permissions = (
+        "multiworld.command",
+        "multiworld.command.create",
+        "multiworld.command.delete",
+        "multiworld.command.load",
+        "multiworld.command.manage",
+        "multiworld.command.setspawn",
+        "multiworld.command.teleport",
+        "multiworld.command.unload",
+    )
+    for permission in required_world_permissions:
+        if f"    - {permission}" not in rank_text:
+            fail(f"Admin rank is missing {permission}")
+    if "claimandprotect." in rank_text:
+        fail("Ranks reference ClaimAndProtect permissions, but that plugin is not installed")
+
+    print(f"Plugin manifest validated: {len(entries)} pinned plugins and Admin world permissions match the installers.")
 
 
 if __name__ == "__main__":
