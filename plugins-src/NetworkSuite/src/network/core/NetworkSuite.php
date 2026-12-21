@@ -627,10 +627,15 @@ final class NetworkSuite extends PluginBase implements Listener{
             if(!flock($lock, LOCK_EX)){
                 throw new \RuntimeException("Unable to lock shared data file: " . $lockPath);
             }
+            $backupPath = $path . ".bak";
+            if(!is_file($path) && is_file($backupPath)){
+                @rename($backupPath, $path);
+            }
 
-            $raw = is_file($path) ? file_get_contents($path) : "";
+            $readPath = is_file($path) ? $path : ($path . ".bak");
+            $raw = is_file($readPath) ? file_get_contents($readPath) : "";
             if($raw === false){
-                throw new \RuntimeException("Unable to read shared data file: " . $path);
+                throw new \RuntimeException("Unable to read shared data file: " . $readPath);
             }
             try{
                 $decoded = trim($raw) === "" ? [] : json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
@@ -667,8 +672,22 @@ final class NetworkSuite extends PluginBase implements Listener{
                     fclose($handle);
                 }
                 @chmod($temporary, 0660);
-                if(!rename($temporary, $path)){
-                    throw new \RuntimeException("Unable to atomically replace shared data file: " . $path);
+                $backupPath = $path . ".bak";
+                if(is_file($backupPath) && !@unlink($backupPath)){
+                    throw new \RuntimeException("Unable to clear previous shared data backup: " . $backupPath);
+                }
+                $hadOriginal = is_file($path);
+                if($hadOriginal && !@rename($path, $backupPath)){
+                    throw new \RuntimeException("Unable to stage previous shared data file: " . $path);
+                }
+                if(!@rename($temporary, $path)){
+                    if($hadOriginal && is_file($backupPath)){
+                        @rename($backupPath, $path);
+                    }
+                    throw new \RuntimeException("Unable to replace shared data file: " . $path);
+                }
+                if(is_file($backupPath)){
+                    @unlink($backupPath);
                 }
             }finally{
                 if(is_file($temporary)){
