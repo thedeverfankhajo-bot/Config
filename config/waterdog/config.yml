@@ -3,8 +3,10 @@
 servers:
   lobby:
     address: 127.0.0.1:19133
+    server_type: bedrock
   roleplay:
     address: 127.0.0.1:19134
+    server_type: bedrock
 
 listener:
   motd: "§bBEDROCK §fNETWORK §8| §aLOBBY + ROLEPLAY"
@@ -37,3 +39,17 @@ enable_packs: true
 force_apply_packs: false
 pack_cache_size: 16
 default_idle_threads: -1
+
+# Bedrock 1.26.60+ requires NetherNet. Keep RakNet enabled too for older clients.
+nethernet:
+  enabled: true
+  signaling_mode: builtin
+  signaling_port: 0
+  # Dedicated WebRTC media port; open UDP 19135 to the public internet.
+  udp_port: 19135
+  # Filled by configure-nethernet-ip.sh on the destination VPS at first start.
+  advertise_addresses: []
+  ice_servers: []
+  trusted_proxies: []
+  proxy_protocol: false
+  max_connections: 0
