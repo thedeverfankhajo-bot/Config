@@ -11,3 +11,11 @@ players/
 worlds/
 plugins/*/accounts.json
 plugins/*/roleplay.json
+
+# Shared runtime databases and moderation state
+*.db
+*.db-wal
+*.db-shm
+*.lock
+*.bak
+shared-data/
