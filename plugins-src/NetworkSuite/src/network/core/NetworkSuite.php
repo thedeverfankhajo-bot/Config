@@ -296,7 +296,7 @@ final class NetworkSuite extends PluginBase implements Listener{
             return;
         }
 
-        $event->setCancelled();
+        $event->cancel();
         $player->sendMessage("§cPlease register or log in before using commands.");
     }
 
