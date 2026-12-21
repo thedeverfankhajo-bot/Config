@@ -19,7 +19,7 @@ $cases = [
 ];
 
 foreach($cases as [$command, $expected]){
-    $actual = AuthCommandPolicy::allowsUnauthenticatedCommand($command);
+    $actual = \\network\\core\\AuthCommandPolicy::allowsUnauthenticatedCommand($command);
     if($actual !== $expected){
         throw new RuntimeException(sprintf(
             "Command policy mismatch for '%s': expected %s, got %s",
