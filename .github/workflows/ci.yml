@@ -17,6 +17,8 @@ jobs:
           extensions: phar
       - name: Plugin manifest and installer pin validation
         run: python3 tests/PluginManifestTest.py
+      - name: Production configuration security checks
+        run: python3 tests/ProductionConfigTest.py
       - name: Authentication command policy tests
         run: php tests/AuthCommandPolicyTest.php
       - name: PHP syntax and PHAR build
