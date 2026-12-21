@@ -49,7 +49,7 @@ jobs:
             ${{ runner.temp }}/bedrock-network-linux-x64.zip
             ${{ runner.temp }}/bedrock-network-linux-x64.zip.sha256
           compression-level: 0
-          retention-days: 14
+          retention-days: 90
  "$RUNNER_TEMP/bedrock-network/proxy/config.yml"
           grep -q '^  enabled: true
           grep -q '^server-ip=127.0.0.1$' "$RUNNER_TEMP/bedrock-network/lobby/server.properties"
