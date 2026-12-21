@@ -22,6 +22,9 @@ def main() -> None:
         "https://aka.ms/vs/17/release/vc_redist.x64.exe",
         "Get-AuthenticodeSignature",
         "CompressionLevel NoCompression",
+        "targetPayloadBytes = [long]515000000",
+        "tools\\java\\jmods",
+        "$archiveBytes -lt 500000000",
         "windows_bytes < 500000000",
         "windows_bytes > 500 * 1024 * 1024",
     )
