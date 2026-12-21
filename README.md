@@ -68,7 +68,7 @@ bash scripts/start-network.sh "$HOME/bedrock-network"
 
 ### Roleplay
 - `/hub` — بازگشت به لابی
-- `/me <متن>` — کنش نقش‌آفرینی
+- `/rpme <متن>` — کنش نقش‌آفرینی
 - `/do <متن>` — توصیف صحنه
 - `/roll [حداکثر]` — تاس تصادفی
 - `/balance` — مشاهدهٔ موجودی
