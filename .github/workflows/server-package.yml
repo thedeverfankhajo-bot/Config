@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - main
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -300,8 +301,6 @@ jobs:
             "release-assets/bedrock-network-linux-x64.zip.sha256"
             "release-assets/bedrock-network-windows-x64.zip"
             "release-assets/bedrock-network-windows-x64.zip.sha256"
-            "release-assets/bedrock-network-multi-platform-offline-bundle.zip"
-            "release-assets/bedrock-network-multi-platform-offline-bundle.zip.sha256"
           )
           notes="$RUNNER_TEMP/bedrock-network-release-notes.md"
           cat > "$notes" <<'NOTES'
