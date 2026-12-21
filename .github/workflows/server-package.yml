@@ -154,7 +154,7 @@ jobs:
             foreach ($config in @("RankSystem\ranks.yml", "ScoreHud\scorehud.yml")) {
               if (-not (Test-Path -LiteralPath "$root\$node\plugin_data\$config" -PathType Leaf)) { throw "$node plugin config $config is missing." }
             }
-            if (-not (Select-String -Path "$root\$node\plugin_data\RankSystem\config.yml" -Pattern 'shared/RankSystem.db' -Quiet)) { throw "$node RankSystem is not pointed to shared SQLite." }
+            if (-not (Select-String -Path "$root\$node\plugin_data\RankSystem\config.yml" -Pattern 'shared-data/RankSystem.db' -Quiet)) { throw "$node RankSystem is not pointed to shared SQLite." }
             if (-not (Select-String -Path "$root\$node\plugin_data\NetworkSuite\config.yml" -Pattern 'shared-data/NetworkSuite' -Quiet)) { throw "$node NetworkSuite moderation storage is not shared." }
             if (-not (Select-String -Path "$root\$node\plugin_data\BanSystem\config.yml" -Pattern '^  ban_system: false$' -Quiet)) { throw "$node local ban system must be disabled." }
             if (-not (Select-String -Path "$root\$node\plugin_data\BadWordBlocker\config.yml" -Pattern '^  kick: 0$' -Quiet)) { throw "$node chat filter must not auto-kick." }
