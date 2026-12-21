@@ -1,0 +1,30 @@
+provider: json
+language: en_US
+database:
+  type: mysql
+  mysql:
+    host: 127.0.0.1
+    username: bansystem
+    password: ""
+    schema: bansystem
+  worker-limit: 2
+prefix: "§c§lModeration §r§8» §7"
+mute-path: "default"
+ban-path: "default"
+warn-path: "default"
+info-path: "default"
+max-warns: 4
+max-warns-action: mute
+max-warns-action-reason: "Warning limit reached."
+max-warns-action-duration: "6h"
+make-ban-mute-logs: true
+features:
+  ban_system: false
+  mute_system: false
+  warn_system: false
+  staff_tools: true
+blocked-commands:
+  - tell
+  - msg
+  - w
+  - whisper
