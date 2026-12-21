@@ -38,6 +38,8 @@ jobs:
           grep -Fqx '  transport: both' "$ROOT/proxy/config.yml"
           grep -Fqx '  webrtc_port: 19135' "$ROOT/proxy/config.yml"
           grep -Fqx '    mode: builtin' "$ROOT/proxy/config.yml"
+          grep -Fqx 'mode: lobby' "$ROOT/lobby/plugin_data/NetworkSuite/config.yml"
+          grep -Fqx 'mode: roleplay' "$ROOT/roleplay/plugin_data/NetworkSuite/config.yml"
           grep -Fqx 'server-ip=127.0.0.1' "$ROOT/lobby/server.properties"
           grep -Fqx 'server-ip=127.0.0.1' "$ROOT/roleplay/server.properties"
           grep -Fqx 'xbox-auth=false' "$ROOT/lobby/server.properties"
