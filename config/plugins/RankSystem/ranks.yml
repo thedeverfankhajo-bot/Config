@@ -30,8 +30,9 @@ Helper:
     nameColor: "§a"
     chatFormat: "§7: "
   permissions:
-    - bansystem.command.warn
-    - bansystem.command.warns
+    - networksuite.moderation.kick
+    - networksuite.moderation.warn
+    - networksuite.moderation.view
     - bansystem.command.kick
     - bansystem.receive.notify
   inheritance:
@@ -45,28 +46,9 @@ Moderator:
     nameColor: "§2"
     chatFormat: "§7: "
   permissions:
-    - networksuite.moderation.kick
     - networksuite.moderation.ban
     - networksuite.moderation.mute
-    - networksuite.moderation.warn
-    - networksuite.moderation.view
     - networksuite.moderation.clearwarnings
-    - bansystem.command.ban
-    - bansystem.command.tempban
-    - bansystem.command.baninfo
-    - bansystem.command.banlog
-    - bansystem.command.banids
-    - bansystem.command.banlist
-    - bansystem.command.unban
-    - bansystem.command.mute
-    - bansystem.command.tempmute
-    - bansystem.command.muteinfo
-    - bansystem.command.mutelog
-    - bansystem.command.muteids
-    - bansystem.command.mutelist
-    - bansystem.command.editban
-    - bansystem.command.editmute
-    - bansystem.command.unmute
     - bansystem.command.freeze
     - bansystem.command.spectate
   inheritance:
