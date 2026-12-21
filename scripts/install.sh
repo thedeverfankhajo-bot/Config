@@ -63,6 +63,10 @@ download_plugin() {
       url="https://plugins.vanillamine.com/get/MultiWorld"
       expected="6292a9fb112474a3a1b86ae2146dc63532dad9b2d89a0e31a2d2d19b3cc993e7"
       ;;
+    WorldGuardPlugin)
+      url="https://plugins.vanillamine.com/get/WorldGuardPlugin"
+      expected="6c97024880c1bc259c896c3abd4cf6b36cc56670b635bffa00c927ff98a496e9"
+      ;;
     RankSystem)
       url="https://github.com/IvanCraft623/RankSystem/releases/download/1.2.2/RankSystem.phar"
       expected="125e1abb3399bbce902f3cfa38c2288b4d9615a79651657a3d6d7cff7307c293"
@@ -168,6 +172,7 @@ done
 download_plugin WDPEPMTransfer "$ROOT/lobby/plugins/WDPEPMTransfer.phar"
 download_plugin WDPEPMTransfer "$ROOT/roleplay/plugins/WDPEPMTransfer.phar"
 download_plugin MultiWorld "$ROOT/roleplay/plugins/MultiWorld.phar"
+download_plugin WorldGuardPlugin "$ROOT/roleplay/plugins/WorldGuardPlugin.phar"
 
 prepare_plugin_configs() {
   local node="$1"
@@ -197,6 +202,10 @@ PY
   cp "$REPO_ROOT/config/plugins/BadWordBlocker/config.yml" "$data/BadWordBlocker/config.yml"
   cp "$REPO_ROOT/config/plugins/BanSystem/config.yml" "$data/BanSystem/config.yml"
   cp "$REPO_ROOT/config/plugins/BanSystem/ids.json" "$data/BanSystem/ids.json"
+  if [[ "$mode" == "roleplay" ]]; then
+    mkdir -p "$data/WorldGuardPlugin"
+    cp "$REPO_ROOT/config/plugins/WorldGuardPlugin/config.yml" "$data/WorldGuardPlugin/config.yml"
+  fi
 }
 
 prepare_networksuite_config() {

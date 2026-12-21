@@ -27,8 +27,9 @@ The original PocketMine-MP upstream was archived in July 2026 and its last offic
 | FloatingText 1.0.0 | Lobby + Roleplay | Persistent hologram/floating text with player and online placeholders |
 | WDPEPMTransfer 1.0.0 | Lobby + Roleplay | Backend-to-backend transfer commands |
 | MultiWorld 2.1.2 | Roleplay | Additional world management and custom world generators |
+| WorldGuardPlugin 3.0.2 | Roleplay | Admin-managed region protection for spawn/build/PvP/use flags and trusted members |
 
-All seven third-party PHAR plugins, their versions, upstream projects, API ranges where published, licenses and SHA-256 pins are recorded in [config/plugins/manifest.yml](config/plugins/manifest.yml). The custom NetworkSuite plugin is built from this repository's source. Both installers verify every downloaded PHAR against its pinned SHA-256. ClaimAndProtect 1.0.1 was evaluated but excluded from the downloadable pack because its released PHAR fails at startup on the pinned PM5 runtime with a missing SimplePacketHandler class; the build omits it rather than shipping a crashing Roleplay backend.
+All eight third-party PHAR plugins, their versions, upstream projects, API ranges where published, licenses and SHA-256 pins are recorded in [config/plugins/manifest.yml](config/plugins/manifest.yml). The custom NetworkSuite plugin is built from this repository's source. Both installers verify every downloaded PHAR against its pinned SHA-256. ClaimAndProtect 1.0.1 was evaluated but excluded from the downloadable pack because its released PHAR fails at startup on the pinned PM5 runtime with a missing SimplePacketHandler class; the build omits it rather than shipping a crashing Roleplay backend.
 
 ## Network and firewall
 
@@ -184,7 +185,7 @@ BanSystem's own ban, mute and warning modules are deliberately disabled. Those m
 
 ## Worlds and maps
 
-PocketMine generates a clean default world for each backend. MultiWorld 2.1.2 is installed on Roleplay for world management and custom generators. The Admin rank (and inherited Owner rank) receives the plugin's explicit world-management permissions through RankSystem. Useful console/player commands include `/mw list`, `/mw create`, `/mw load`, `/mw setspawn`, `/mw teleport` and `/mw unload`; see the [upstream MultiWorld project](https://github.com/CzechPMDevs/MultiWorld) for exact arguments and generator options. **No custom-built Lobby or Roleplay map is bundled** because no map was provided. Import your own licensed worlds or create them with MultiWorld.
+PocketMine generates a clean default world for each backend. MultiWorld 2.1.2 is installed on Roleplay for world management and custom generators. WorldGuardPlugin 3.0.2 adds admin-managed region flags and member access on Roleplay; the Admin rank (and inherited Owner rank) receives its management permission through RankSystem. See [Roleplay region operations](docs/ROLEPLAY-REGIONS.md) to define the spawn and protected areas. The Lobby remains protected by NetworkSuite. Useful console/player commands include `/mw list`, `/mw create`, `/mw load`, `/mw setspawn`, `/mw teleport` and `/mw unload`; see the [upstream MultiWorld project](https://github.com/CzechPMDevs/MultiWorld) for exact arguments and generator options. **No custom-built Lobby or Roleplay map is bundled** because no map was provided. Import your own licensed worlds or create them with MultiWorld.
 
 PocketMine-compatible software is not the official Vanilla Bedrock Dedicated Server. Some Vanilla mechanics, such as full redstone behavior and complete mob AI, are not implemented.
 
@@ -199,8 +200,9 @@ The workflow publishes a versioned **GitHub Release** automatically after both o
 
 - **bedrock-network-linux-x64.zip** — Linux x86_64 VPS.
 - **bedrock-network-windows-x64.zip** — Windows Server x64 VPS.
+- **bedrock-network-multi-platform-offline-bundle.zip** — one download containing both platform ZIPs and their SHA-256 files for offline storage or deployment staging.
 
-Each archive contains the proxy, both backend runtimes, pinned plugins, configured network files, startup/install scripts and a SHA-256 checksum file. The release workflow rejects any archive larger than **500 MiB** and verifies both checksums before publishing. The same builds are also kept as GitHub Actions artifacts for 90 days.
+Each platform archive contains the proxy, both backend runtimes, pinned plugins, configured network files and startup scripts. The release workflow verifies all three archive checksums and enforces a **500 MiB combined ZIP payload budget**; it does not add filler data to inflate the download. The same builds are also kept as GitHub Actions artifacts for 90 days.
 
 ## Authentication and plugin compatibility
 
@@ -242,8 +244,9 @@ Back up the following while the PocketMine processes are stopped cleanly:
 - BadWordBlocker: https://plugins.vanillamine.com/p/BadWordBlocker
 - BanSystem: https://plugins.vanillamine.com/p/BanSystem
 - FloatingText: https://plugins.vanillamine.com/p/FloatingText
+- WorldGuardPlugin: https://plugins.vanillamine.com/p/WorldGuardPlugin
 - ClaimAndProtect: https://plugins.vanillamine.com/p/ClaimAndProtect
 
 ## Validation status
 
-GitHub Actions tests the unauthenticated-command allow-list, checks PHP syntax, builds the NetworkSuite PHAR, parses PowerShell scripts, and checks shell-script syntax. The package workflows install the pinned plugin stack on both operating systems, prepare the shared RankSystem and NetworkSuite data paths, bootstrap both PocketMine backends, validate plugin files and security defaults, test the Xbox Live toggle in both directions, and produce OS-specific ZIP artifacts with SHA-256 checksums. A separate release job enforces the 500 MiB per-archive limit, verifies checksums, and publishes both packages as a versioned GitHub Release. A successful CI/package run verifies installation and startup, not full in-game behaviour. Test rank changes, moderation across both backends, NetherNet connectivity and gameplay with real Bedrock clients before opening the public server.
+GitHub Actions tests the unauthenticated-command allow-list, checks PHP syntax, builds the NetworkSuite PHAR, parses PowerShell scripts, and checks shell-script syntax. The package workflows install the pinned plugin stack on both operating systems, prepare the shared RankSystem and NetworkSuite data paths, bootstrap both PocketMine backends, validate plugin files and security defaults, test the Xbox Live toggle in both directions, and produce OS-specific ZIP artifacts with SHA-256 checksums. A separate release job assembles the multi-platform offline bundle, enforces the 500 MiB combined ZIP budget, verifies checksums, and publishes all three archives as a versioned GitHub Release. A successful CI/package run verifies installation and startup, not full in-game behaviour. Test rank changes, moderation across both backends, NetherNet connectivity and gameplay with real Bedrock clients before opening the public server.

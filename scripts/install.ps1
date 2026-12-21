@@ -96,6 +96,7 @@ allow-flight=false
     Download-Verified "https://plugins.vanillamine.com/get/FloatingText" (Join-Path $plugins "FloatingText.phar") "6fa940fbd1a262fe35d0817b5d2c248dd83aff1a18c420169f295830d37eaacb"
     if ($Name -eq "roleplay") {
         Download-Verified "https://plugins.vanillamine.com/get/MultiWorld" (Join-Path $plugins "MultiWorld.phar") "6292a9fb112474a3a1b86ae2146dc63532dad9b2d89a0e31a2d2d19b3cc993e7"
+        Download-Verified "https://plugins.vanillamine.com/get/WorldGuardPlugin" (Join-Path $plugins "WorldGuardPlugin.phar") "6c97024880c1bc259c896c3abd4cf6b36cc56670b635bffa00c927ff98a496e9"
     }
 }
 
@@ -125,6 +126,11 @@ function Prepare-PluginConfigs([string]$Name) {
     Copy-Item (Join-Path $RepoRoot "config\plugins\BanSystem\config.yml") (Join-Path $banData "config.yml") -Force
     Copy-Item (Join-Path $RepoRoot "config\plugins\BanSystem\ids.json") (Join-Path $banData "ids.json") -Force
 
+    if ($Name -eq "roleplay") {
+        $worldGuardData = Join-Path $data "WorldGuardPlugin"
+        [IO.Directory]::CreateDirectory($worldGuardData) | Out-Null
+        Copy-Item (Join-Path $RepoRoot "config\plugins\WorldGuardPlugin\config.yml") (Join-Path $worldGuardData "config.yml") -Force
+    }
 }
 
 function Initialize-Backend([string]$Name) {

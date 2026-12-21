@@ -80,6 +80,7 @@ Admin:
     - multiworld.command.setspawn
     - multiworld.command.teleport
     - multiworld.command.unload
+    - WorldGuardPlugin.permission
     - bansystem.command.chat_mute
     - bansystem.command.vanish
     - ranksystem.command.create
