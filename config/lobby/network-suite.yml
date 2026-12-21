@@ -1,0 +1,11 @@
+mode: lobby
+auth:
+  timeout-seconds: 120
+  max-failures: 5
+  minimum-password-length: 8
+  session-seconds: 43200
+transfer:
+  roleplay-server: roleplay
+lobby:
+  title: "Bedrock Network"
+  welcome: "به شبکه خوش آمدی؛ برای ورود یا ثبت‌نام، فرم را تکمیل کن."
