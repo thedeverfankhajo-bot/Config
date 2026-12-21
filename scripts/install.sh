@@ -192,18 +192,21 @@ install -m 0755 "$REPO_ROOT/scripts/start-network.sh" "$ROOT/scripts/start-netwo
 install -m 0755 "$REPO_ROOT/scripts/set-xbox-auth.sh" "$ROOT/scripts/set-xbox-auth.sh"
 install -m 0755 "$REPO_ROOT/scripts/configure-nethernet-ip.sh" "$ROOT/scripts/configure-nethernet-ip.sh"
 
-cat > "$ROOT/START-HERE.txt" <<EOF
+cat > "$ROOT/START-HERE.txt" <<'EOF'
 Bedrock Network runtime directory
 =================================
+The commands below assume the runtime is installed at $HOME/bedrock-network.
+If you chose another install directory, replace that path in every command.
+
 1) Public ports: TCP 19132 (NetherNet signaling), UDP 19132 (legacy RakNet),
    UDP 19135 (NetherNet media). Keep backend UDP 19133/19134 private.
 2) NetherNet is enabled for Bedrock 1.26.60+. On first launch the script tries
    to detect your public IPv4 and configures the advertised ICE address.
    If your VPS is behind NAT, set PUBLIC_IP to the reachable public address.
 3) Xbox Live authentication is OFF by default. Enable it with:
-   bash "$ROOT/scripts/set-xbox-auth.sh" "$ROOT" true
+   bash "$HOME/bedrock-network/scripts/set-xbox-auth.sh" "$HOME/bedrock-network" true
    Disable it with the same command and false.
-4) Start with: bash "$ROOT/scripts/start-network.sh" "$ROOT"
+4) Start with: bash "$HOME/bedrock-network/scripts/start-network.sh" "$HOME/bedrock-network"
 5) Add the proxy public IP and port 19132 to Bedrock clients.
 Offline mode cannot verify ownership of an unused Gamertag; enable Xbox Live for public production.
 Stop Lobby and Roleplay with 'stop' in their consoles before stopping WaterdogPE.
