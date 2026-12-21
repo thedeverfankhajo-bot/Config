@@ -37,7 +37,7 @@ The public client connection uses WaterdogPE:
 
 Only these three proxy ports should be public. Lobby and Roleplay bind to 127.0.0.1 on UDP/19133 and UDP/19134; keep both backend ports private and do not expose them to the internet.
 
-Waterdog is configured with `listener.transport: both`, `nethernet.webrtc_port: 19135`, and `nethernet.signaling.mode: builtin`. and the launcher tries to discover the VPS public IPv4 and populate `nethernet.signaling.advertise_addresses` in Waterdog's ICE configuration. If the server is behind a NAT, set the reachable public address explicitly:
+Waterdog is configured with `listener.transport: both`, `nethernet.webrtc_port: 19135`, and `nethernet.signaling.mode: builtin`, and the launcher tries to discover the VPS public IPv4 and populate `nethernet.signaling.advertise_addresses` in Waterdog's ICE configuration. If the server is behind a NAT, set the reachable public address explicitly:
 
     PUBLIC_IP=198.51.100.10 bash "$HOME/bedrock-network/scripts/configure-nethernet-ip.sh" "$HOME/bedrock-network"
 
@@ -143,8 +143,8 @@ Stop both PocketMine servers cleanly before backing up:
 
 - `lobby/worlds/`
 - `roleplay/worlds/`
-- `lobby/plugins/NetworkSuite/accounts.json`
-- `roleplay/plugins/NetworkSuite/roleplay.json`
+- `lobby/plugin_data/NetworkSuite/accounts.json`
+- `roleplay/plugin_data/NetworkSuite/roleplay.json`
 - `proxy/config.yml`
 
 ## Upstream references
