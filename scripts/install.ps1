@@ -7,8 +7,26 @@ function Write-Utf8NoBom([string]$Path, [string]$Content) {
     [IO.Directory]::CreateDirectory((Split-Path -Parent $Path)) | Out-Null
     [IO.File]::WriteAllText($Path, $Content, (New-Object System.Text.UTF8Encoding($false)))
 }
+function Invoke-WebRequestWithRetry([string]$Url, [string]$Path, [int]$MaxAttempts = 8) {
+    for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
+        try {
+            Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $Path -Headers @{ "User-Agent" = "bedrock-network-installer" } -ErrorAction Stop
+            return
+        } catch {
+            $status = 0
+            try { $status = [int]$_.Exception.Response.StatusCode } catch { }
+            $retryable = ($status -eq 0) -or ($status -in @(403, 408, 429, 500, 502, 503, 504))
+            if ($attempt -ge $MaxAttempts -or -not $retryable) { throw }
+            $delay = [Math]::Min(30, [int][Math]::Pow(2, [Math]::Min(4, $attempt)))
+            Write-Warning "Download failed (HTTP $status). Retrying in $delay seconds (attempt $attempt of $MaxAttempts)."
+            Start-Sleep -Seconds $delay
+        }
+    }
+    throw "Download failed after $MaxAttempts attempts: $Url"
+}
 function Download-Verified([string]$Url, [string]$Path, [string]$Sha256) {
-    Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $Path
+    Invoke-WebRequestWithRetry $Url $Path
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "Download did not create $Path." }
     $actual = (Get-FileHash -Algorithm SHA256 -Path $Path).Hash.ToLowerInvariant()
     if ($actual -ne $Sha256.ToLowerInvariant()) { throw "SHA-256 mismatch for $Path. Expected $Sha256, got $actual" }
 }
@@ -142,10 +160,9 @@ Initialize-Backend "lobby"
 Initialize-Backend "roleplay"
 $proxyDir = Join-Path $Root "proxy"
 New-Item -ItemType Directory -Force -Path $proxyDir | Out-Null
-$release = Invoke-RestMethod -Uri "https://api.github.com/repos/WaterdogPE/WaterdogPE/releases/latest"
-$asset = $release.assets | Where-Object { $_.name -eq "Waterdog.jar" } | Select-Object -First 1
-if (-not $asset -or -not $asset.digest -or -not $asset.digest.StartsWith("sha256:")) { throw "Latest WaterdogPE release did not publish a SHA-256 digest." }
-Download-Verified $asset.browser_download_url (Join-Path $proxyDir "Waterdog.jar") ($asset.digest -replace "^sha256:","")
+# Pin the official WaterdogPE release asset by SHA-256. The release tag is mutable,
+# but an upstream asset change fails closed until the pinned digest is reviewed.
+Download-Verified "https://github.com/WaterdogPE/WaterdogPE/releases/download/latest/Waterdog.jar" (Join-Path $proxyDir "Waterdog.jar") "b62e4984052018b9d18d7cadf338280188bdaef1540123032230e893d7625d33"
 Copy-Item (Join-Path $RepoRoot "config\waterdog\config.yml") (Join-Path $proxyDir "config.yml") -Force
 $proxyCmd = @'
 @echo off
