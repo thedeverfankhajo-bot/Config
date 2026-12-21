@@ -34,7 +34,6 @@ jobs:
             test -s "$ROOT/lobby/plugins/$plugin.phar"
             test -s "$ROOT/roleplay/plugins/$plugin.phar"
           done
-          test -s "$ROOT/roleplay/plugins/ClaimAndProtect.phar"
           test -s "$ROOT/lobby/plugins/WDPEPMTransfer.phar"
           test -s "$ROOT/roleplay/plugins/WDPEPMTransfer.phar"
           test -s "$ROOT/roleplay/plugins/MultiWorld.phar"
@@ -62,8 +61,6 @@ jobs:
             grep -Fqx '  kick: 0' "$ROOT/$node/plugin_data/BadWordBlocker/config.yml"
             grep -Fqx '  ban: 0' "$ROOT/$node/plugin_data/BadWordBlocker/config.yml"
           done
-          test -s "$ROOT/roleplay/plugin_data/ClaimAndProtect/config.yml"
-          grep -Fqx '  provider: xp' "$ROOT/roleplay/plugin_data/ClaimAndProtect/config.yml"
 
           # Verify the Xbox toggle in both directions without changing the shipped default.
           bash "$ROOT/scripts/set-xbox-auth.sh" "$ROOT" true
@@ -132,7 +129,6 @@ jobs:
             "roleplay\plugins\BanSystem.phar",
             "lobby\plugins\FloatingText.phar",
             "roleplay\plugins\FloatingText.phar",
-            "roleplay\plugins\ClaimAndProtect.phar",
             "lobby\plugins\WDPEPMTransfer.phar",
             "roleplay\plugins\WDPEPMTransfer.phar",
             "roleplay\plugins\MultiWorld.phar",
@@ -164,7 +160,6 @@ jobs:
             if (-not (Select-String -Path "$root\$node\plugin_data\BadWordBlocker\config.yml" -Pattern '^  kick: 0$' -Quiet)) { throw "$node chat filter must not auto-kick." }
           }
           if (-not (Test-Path -LiteralPath "$root\shared-data\RankSystem.db" -PathType Leaf)) { throw "Shared RankSystem SQLite database was not initialized." }
-          if (-not (Test-Path -LiteralPath "$root\roleplay\plugin_data\ClaimAndProtect\config.yml" -PathType Leaf)) { throw "Roleplay land protection config is missing." }
 
           & "$root\scripts\set-xbox-auth.ps1" -Root $root -Enabled
           if (-not (Select-String -Path "$root\proxy\config.yml" -Pattern '^online_mode: true$' -Quiet)) { throw "Xbox Live enable switch failed." }
