@@ -1,4 +1,9 @@
 mode: lobby
+storage:
+  shared-directory: "__SHARED_NETWORK_DATA__"
+moderation:
+  max-warnings: 4
+  auto-mute-seconds: 21600
 auth:
   timeout-seconds: 120
   max-failures: 5
