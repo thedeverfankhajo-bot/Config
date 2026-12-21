@@ -18,12 +18,25 @@ fi
 
 install_pmmp() {
   local node="$1"
+  local php_archive="$node/.php-runtime.tar.gz"
   mkdir -p "$node"
-  if [[ ! -x "$node/start.sh" ]]; then
-    echo "Downloading the latest stable PocketMine-MP into $node"
-    (cd "$node" && curl -fsSL https://get.pmmp.io | bash -s - -r)
+  if [[ ! -x "$node/start.sh" || ! -x "$node/bin/php7/bin/php" || ! -s "$node/PocketMine-MP.phar" ]]; then
+    echo "Installing Axolotl-PM 5.53.0 (PocketMine API 5 compatible) into $node"
+    curl -fL --retry 5 --retry-delay 4 "https://github.com/axolotl-pm/PHP-Binaries/releases/download/pm5-php-8.4-latest/PHP-8.4-Linux-x86_64-PM5.tar.gz" -o "$php_archive"
+    echo "603bb1178cdcb95de2fb70da5d9130db6e61d792b3c40be6d367bc983b80fb09  $php_archive" | sha256sum -c -
+    tar -xzf "$php_archive" -C "$node"
+    rm -f "$php_archive"
+    curl -fL --retry 5 --retry-delay 4 "https://github.com/axolotl-pm/PocketMine-MP/releases/download/5.53.0/PocketMine-MP.phar" -o "$node/PocketMine-MP.phar"
+    echo "b10e85ef153927a1170aad5aedc224b754a0eda07fad15f9aaed0f3bd33e4b36  $node/PocketMine-MP.phar" | sha256sum -c -
+    curl -fL --retry 5 --retry-delay 4 "https://github.com/axolotl-pm/PocketMine-MP/releases/download/5.53.0/start.sh" -o "$node/start.sh"
+    echo "99351e73c52829d2f44ddd2d810baf5616928a923aa82438ba7128b89012bb72  $node/start.sh" | sha256sum -c -
+    chmod +x "$node/start.sh" "$node/bin/php7/bin/php"
+    "$node/bin/php7/bin/php" -v >/dev/null
   fi
-  [[ -x "$node/start.sh" ]] || { echo "PocketMine installer did not produce start.sh in $node" >&2; exit 1; }
+  [[ -x "$node/start.sh" && -x "$node/bin/php7/bin/php" && -s "$node/PocketMine-MP.phar" ]] || {
+    echo "Axolotl-PM runtime installation is incomplete in $node" >&2
+    exit 1
+  }
   mkdir -p "$node/plugins/NetworkSuite"
 }
 
