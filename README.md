@@ -25,7 +25,7 @@ The original PocketMine-MP upstream was archived in July 2026 and its last offic
 | BadWordBlocker 2.0.4 | Lobby + Roleplay | Profanity, duplicate/spam, caps, address and sign filtering |
 | BanSystem 3.2.0 | Lobby + Roleplay | Staff tools: freeze, spectate, vanish and local chat mute; its separate ban/mute/warn stores are disabled |
 | FloatingText 1.0.0 | Lobby + Roleplay | Persistent hologram/floating text with player and online placeholders |
-| ClaimAndProtect 1.0.1 | Roleplay only | Land claims, build/break protection, friends and land flags |
+| ClaimAndProtect 1.0.1 | Roleplay only | Land claims, build/break protection, friends and land flags; its SimplePacketHandler virion is injected into the PHAR during installation |
 | WDPEPMTransfer | Lobby + Roleplay | Backend-to-backend transfer commands |
 | MultiWorld | Roleplay | Additional world management |
 
