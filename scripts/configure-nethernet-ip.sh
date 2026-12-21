@@ -12,7 +12,7 @@ fi
 
 if [[ -z "$PUBLIC_IP" ]]; then
   echo "WARNING: Could not auto-detect a public IP address."
-  echo "Set PUBLIC_IP and rerun, or edit nethernet.signaling.advertise_addresses in $CONFIG."
+  echo "Set PUBLIC_IP or edit nethernet.advertise_addresses in $CONFIG."
   echo "Example: PUBLIC_IP=198.51.100.10 bash $0 \"$ROOT\""
   exit 0
 fi
@@ -24,29 +24,19 @@ import ipaddress, sys
 path = Path(sys.argv[1])
 address = str(ipaddress.ip_address(sys.argv[2]))
 lines = path.read_text(encoding="utf-8").splitlines()
-start = next((i for i, line in enumerate(lines) if line.strip() == "nethernet:"), None)
+start = next((i for i, line in enumerate(lines) if line == "nethernet:"), None)
 if start is None:
     raise SystemExit("No top-level nethernet section found in Waterdog config.")
-signaling = next(
-    (i for i in range(start + 1, len(lines))
-     if lines[i].strip() == "signaling:" and lines[i].startswith("  ")),
-    None
-)
-if signaling is None:
-    raise SystemExit("No nethernet.signaling section found in Waterdog config.")
 
-for i in range(signaling + 1, len(lines)):
-    line = lines[i]
-    if line and not line.startswith("    "):
-        break
-    if line.startswith("    advertise_addresses:"):
-        end = i + 1
-        while end < len(lines) and (lines[end].startswith("      - ") or lines[end] == ""):
-            end += 1
-        lines[i:end] = ["    advertise_addresses:", f'      - "{address}"']
-        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        print(f"Configured NetherNet advertised public address: {address}")
-        break
-else:
-    raise SystemExit("nethernet.signaling.advertise_addresses was not found.")
+end = next((i for i in range(start + 1, len(lines)) if lines[i] and not lines[i].startswith(" ")), len(lines))
+key = next((i for i in range(start + 1, end) if lines[i].startswith("  advertise_addresses:")), None)
+if key is None:
+    raise SystemExit("nethernet.advertise_addresses was not found in current Waterdog config.")
+
+replace_end = key + 1
+while replace_end < end and (lines[replace_end].startswith("    - ") or lines[replace_end] == ""):
+    replace_end += 1
+lines[key:replace_end] = ["  advertise_addresses:", f'    - "{address}"']
+path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+print(f"Configured WaterdogPE NetherNet advertised address: {address}")
 PY
