@@ -13,14 +13,14 @@ INSTALLERS = [
 ]
 
 EXPECTED = {
-    "RankSystem": {"version": "1.2.2", "scope": "[lobby, roleplay]"},
-    "ScoreHud": {"version": "8.0.0", "scope": "[lobby, roleplay]"},
-    "BadWordBlocker": {"version": "2.0.4", "scope": "[lobby, roleplay]"},
-    "BanSystem": {"version": "3.2.0", "scope": "[lobby, roleplay]"},
-    "FloatingText": {"version": "1.0.0", "scope": "[lobby, roleplay]"},
-    "WDPEPMTransfer": {"version": "1.0.0", "scope": "[lobby, roleplay]"},
-    "MultiWorld": {"version": "2.1.2", "scope": "[roleplay]"},
-    "WorldGuardPlugin": {"version": "3.0.2", "scope": "[roleplay]"},
+    "RankSystem": {"version": "1.2.2", "scope": "[lobby, roleplay]", "api": "5.36.0 - 5.99.0", "license": "Apache-2.0", "upstream": "https://github.com/IvanCraft623/RankSystem"},
+    "ScoreHud": {"version": "8.0.0", "scope": "[lobby, roleplay]", "api": "5.0.0 - 5.99.0", "license": "GPL-3.0", "upstream": "https://github.com/Ifera/ScoreHud"},
+    "BadWordBlocker": {"version": "2.0.4", "scope": "[lobby, roleplay]", "api": "5.0.0 - 5.99.0", "license": "MIT", "upstream": "https://github.com/survanetwork/BadWordBlocker"},
+    "BanSystem": {"version": "3.2.0", "scope": "[lobby, roleplay]", "api": "5.0.0 - 5.99.0", "license": "Apache-2.0", "upstream": "https://github.com/r3pt1s/BanSystem"},
+    "FloatingText": {"version": "1.0.0", "scope": "[lobby, roleplay]", "api": "5.0.0 - 5.36.0", "license": "MIT", "upstream": "https://poggit.pmmp.io/p/FloatingText/1.0.0"},
+    "WDPEPMTransfer": {"version": "1.0.0", "scope": "[lobby, roleplay]", "api": "5.0.0 - 5.36.0", "license": "LGPL-2.1", "upstream": "https://github.com/xwertxy/WDPEPMTransfer"},
+    "MultiWorld": {"version": "2.1.2", "scope": "[roleplay]", "api": "5.36.0 - 5.99.0", "license": "GPL-3.0", "upstream": "https://github.com/CzechPMDevs/MultiWorld"},
+    "WorldGuardPlugin": {"version": "3.0.2", "scope": "[roleplay]", "api": "5.0.0 - 5.99.0", "license": "MIT", "upstream": "https://github.com/gamegam/WorldGuard"},
 }
 
 
@@ -97,10 +97,15 @@ def main() -> None:
         if not source.startswith("https://") or not re.fullmatch(r"[a-f0-9]{64}", digest):
             fail(f"{name} must have an HTTPS source and a 64-character SHA-256 pin")
 
-        if name in {"WDPEPMTransfer", "MultiWorld", "WorldGuardPlugin"}:
-            for field in ("upstream", "api", "license"):
-                if not entry.get(field):
-                    fail(f"{name}.{field} metadata is required")
+        upstream = entry.get("upstream", "")
+        api = entry.get("api", "")
+        license_id = entry.get("license", "")
+        if not upstream.startswith("https://"):
+            fail(f"{name}.upstream must be an HTTPS source URL")
+        if not re.fullmatch(r"5\\.\\d+\\.0 - 5\\.\\d+\\.0", api):
+            fail(f"{name}.api must declare an explicit PocketMine API 5 range")
+        if license_id not in {"Apache-2.0", "GPL-3.0", "LGPL-2.1", "MIT"}:
+            fail(f"{name}.license is missing or not in the reviewed license allow-list")
 
         for path, content in zip(INSTALLERS, installer_text):
             if source not in content:
@@ -132,7 +137,7 @@ def main() -> None:
     if "claimandprotect." in rank_text:
         fail("Ranks reference ClaimAndProtect permissions, but that plugin is not installed")
 
-    print(f"Plugin manifest validated: {len(entries)} pinned plugins and Admin world permissions match the installers.")
+    print(f"Plugin manifest validated: {len(entries)} pinned plugins have HTTPS provenance, API ranges, licenses and SHA-256 pins aligned with both installers.")
 
 
 if __name__ == "__main__":
