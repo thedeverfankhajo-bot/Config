@@ -225,27 +225,12 @@ prepare_networksuite_config roleplay
 write_properties "$ROOT/lobby" 19133 "Bedrock Network | Lobby" 2 0
 write_properties "$ROOT/roleplay" 19134 "Bedrock Network | Roleplay" 0 1
 
-echo "Downloading WaterdogPE release..."
+echo "Downloading the pinned WaterdogPE Snapshot Build..."
 mkdir -p "$ROOT/proxy"
-release_json="$(mktemp)"
-curl -fsSL https://api.github.com/repos/WaterdogPE/WaterdogPE/releases/latest -o "$release_json"
-read -r waterdog_url waterdog_sha256 < <(python3 - "$release_json" <<'PY'
-import json, sys
-with open(sys.argv[1], encoding="utf-8") as f:
-    release = json.load(f)
-assets = release.get("assets", [])
-jars = [a for a in assets if a.get("name", "").lower() == "waterdog.jar"]
-if not jars:
-    raise SystemExit("No WaterdogPE Waterdog.jar release asset found.")
-asset = jars[0]
-digest = asset.get("digest", "")
-if not digest.startswith("sha256:"):
-    raise SystemExit("WaterdogPE release does not publish a SHA-256 digest.")
-print(asset["browser_download_url"], digest.split(":", 1)[1])
-PY
-)
-rm -f "$release_json"
-curl -fL --retry 5 --retry-delay 4 "$waterdog_url" -o "$ROOT/proxy/Waterdog.jar"
+waterdog_url="https://github.com/WaterdogPE/WaterdogPE/releases/download/latest/Waterdog.jar"
+waterdog_sha256="b62e4984052018b9d18d7cadf338280188bdaef1540123032230e893d7625d33"
+curl -fL --connect-timeout 20 --retry 8 --retry-all-errors --retry-delay 3 --retry-max-time 180 \
+  "$waterdog_url" -o "$ROOT/proxy/Waterdog.jar"
 [[ -s "$ROOT/proxy/Waterdog.jar" ]] || { echo "Waterdog.jar download is empty." >&2; exit 1; }
 echo "$waterdog_sha256  $ROOT/proxy/Waterdog.jar" | sha256sum -c -
 
