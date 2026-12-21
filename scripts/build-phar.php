@@ -15,7 +15,7 @@ try{
     $phar = new Phar($output);
     $phar->startBuffering();
     $phar->buildFromDirectory($source);
-    $phar->setStub($phar->createDefaultStub("NetworkSuite.php"));
+    $phar->setStub($phar->createDefaultStub("src/network/core/NetworkSuite.php"));
     $phar->setSignatureAlgorithm(Phar::SHA256);
     $phar->stopBuffering();
     fwrite(STDOUT, "Created " . $output . " (" . filesize($output) . " bytes).\n");
