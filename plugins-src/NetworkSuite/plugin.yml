@@ -55,7 +55,7 @@ commands:
     permission: networksuite.rp
   job:
     description: View or select your roleplay job
-    usage: /job [miner|builder|farmer|courier]
+    usage: /job [miner|builder]
     permission: networksuite.rp
   rules:
     description: Show roleplay rules
