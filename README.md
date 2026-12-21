@@ -25,11 +25,10 @@ The original PocketMine-MP upstream was archived in July 2026 and its last offic
 | BadWordBlocker 2.0.4 | Lobby + Roleplay | Profanity, duplicate/spam, caps, address and sign filtering |
 | BanSystem 3.2.0 | Lobby + Roleplay | Staff tools: freeze, spectate, vanish and local chat mute; its separate ban/mute/warn stores are disabled |
 | FloatingText 1.0.0 | Lobby + Roleplay | Persistent hologram/floating text with player and online placeholders |
-| ClaimAndProtect 1.0.1 | Roleplay only | Land claims, build/break protection, friends and land flags; its SimplePacketHandler virion is injected into the PHAR during installation |
 | WDPEPMTransfer | Lobby + Roleplay | Backend-to-backend transfer commands |
 | MultiWorld | Roleplay | Additional world management |
 
-Plugin versions, upstream URLs and SHA-256 pins are recorded in [config/plugins/manifest.yml](config/plugins/manifest.yml). All third-party PHAR downloads are checksum-verified by both installers.
+Plugin versions, upstream URLs and SHA-256 pins are recorded in [config/plugins/manifest.yml](config/plugins/manifest.yml). All third-party PHAR downloads are checksum-verified by both installers. ClaimAndProtect 1.0.1 was evaluated but excluded from the downloadable pack because its released PHAR fails at startup on the pinned PM5 runtime with a missing SimplePacketHandler class; the build omits it rather than shipping a crashing Roleplay backend.
 
 ## Network and firewall
 
@@ -181,7 +180,6 @@ BanSystem's own ban, mute and warning modules are deliberately disabled. Those m
 ### Plugin controls
 
 - `/ft` or `/floatingtext` — manage holograms; Admin/Owner only.
-- `/cnp` — open ClaimAndProtect forms in Roleplay. Players may create up to two free claims and add up to five friends per claim. Explosion damage is disabled on claims.
 - `/badwordblocker` — administrative chat-filter controls; Admin/Owner only.
 
 ## Worlds and maps
@@ -237,4 +235,4 @@ Back up the following while the PocketMine processes are stopped cleanly:
 
 ## Validation status
 
-GitHub Actions checks PHP syntax, builds the NetworkSuite PHAR, parses PowerShell scripts, and checks shell-script syntax. The package workflows install the pinned plugin stack on both operating systems, prepare the shared RankSystem and NetworkSuite data paths, bootstrap both PocketMine backends, validate plugin files and security defaults, test the Xbox Live toggle in both directions, and produce OS-specific ZIP artifacts with SHA-256 checksums. A successful CI/package run verifies installation and startup, not full in-game behaviour. Test rank changes, claims, moderation across both backends, NetherNet connectivity and gameplay with real Bedrock clients before opening the public server.
+GitHub Actions checks PHP syntax, builds the NetworkSuite PHAR, parses PowerShell scripts, and checks shell-script syntax. The package workflows install the pinned plugin stack on both operating systems, prepare the shared RankSystem and NetworkSuite data paths, bootstrap both PocketMine backends, validate plugin files and security defaults, test the Xbox Live toggle in both directions, and produce OS-specific ZIP artifacts with SHA-256 checksums. A successful CI/package run verifies installation and startup, not full in-game behaviour. Test rank changes, moderation across both backends, NetherNet connectivity and gameplay with real Bedrock clients before opening the public server.
