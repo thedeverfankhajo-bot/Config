@@ -8,7 +8,7 @@ use pocketmine\command\CommandSender;
 use pocketmine\event\Listener;
 use pocketmine\event\block\BlockBreakEvent;
 use pocketmine\event\block\BlockPlaceEvent;
-use pocketmine\event\entity\EntityDamageByEntityEvent;
+use pocketmine\event\entity\EntityDamageEvent;
 use pocketmine\event\player\PlayerChatEvent;
 use pocketmine\event\player\PlayerDropItemEvent;
 use pocketmine\event\player\PlayerInteractEvent;
@@ -266,25 +266,26 @@ final class NetworkSuite extends PluginBase implements Listener{
     }
 
     public function onInteract(PlayerInteractEvent $event) : void{
-        if($this->mode === "lobby" && !$this->isAuthenticated($event->getPlayer())){
+        // Keep the Lobby hub protected from item use and block interaction.
+        if($this->mode === "lobby"){
             $event->setCancelled();
         }
     }
 
     public function onDrop(PlayerDropItemEvent $event) : void{
-        if($this->mode === "lobby" && !$this->isAuthenticated($event->getPlayer())){
+        if($this->mode === "lobby"){
             $event->setCancelled();
         }
     }
 
-    public function onDamage(EntityDamageByEntityEvent $event) : void{
+    public function onDamage(EntityDamageEvent $event) : void{
         if($this->mode === "lobby"){
             $event->setCancelled();
         }
     }
 
     public function onBlockBreak(BlockBreakEvent $event) : void{
-        if($this->mode === "lobby" && !$this->isAuthenticated($event->getPlayer())){
+        if($this->mode === "lobby"){
             $event->setCancelled();
             return;
         }
@@ -299,7 +300,7 @@ final class NetworkSuite extends PluginBase implements Listener{
     }
 
     public function onBlockPlace(BlockPlaceEvent $event) : void{
-        if($this->mode === "lobby" && !$this->isAuthenticated($event->getPlayer())){
+        if($this->mode === "lobby"){
             $event->setCancelled();
             return;
         }
