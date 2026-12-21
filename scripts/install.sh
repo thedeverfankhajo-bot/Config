@@ -193,8 +193,6 @@ PY
     cp "$REPO_ROOT/config/plugins/ScoreHud/scorehud-lobby.yml" "$data/ScoreHud/scorehud.yml"
   else
     cp "$REPO_ROOT/config/plugins/ScoreHud/scorehud-roleplay.yml" "$data/ScoreHud/scorehud.yml"
-    mkdir -p "$data/ClaimAndProtect"
-    cp "$REPO_ROOT/config/plugins/ClaimAndProtect/config.yml" "$data/ClaimAndProtect/config.yml"
   fi
   cp "$REPO_ROOT/config/plugins/BadWordBlocker/config.yml" "$data/BadWordBlocker/config.yml"
   cp "$REPO_ROOT/config/plugins/BanSystem/config.yml" "$data/BanSystem/config.yml"
