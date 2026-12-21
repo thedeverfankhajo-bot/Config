@@ -78,7 +78,6 @@ allow-flight=false
     Download-Verified "https://plugins.vanillamine.com/get/FloatingText" (Join-Path $plugins "FloatingText.phar") "6fa940fbd1a262fe35d0817b5d2c248dd83aff1a18c420169f295830d37eaacb"
     if ($Name -eq "roleplay") {
         Download-Verified "https://plugins.vanillamine.com/get/MultiWorld" (Join-Path $plugins "MultiWorld.phar") "6292a9fb112474a3a1b86ae2146dc63532dad9b2d89a0e31a2d2d19b3cc993e7"
-        Download-Verified "https://plugins.vanillamine.com/get/ClaimAndProtect" (Join-Path $plugins "ClaimAndProtect.phar") "12ab64d02827c1484508e450ea21b83643b6168110f6316a0a98c4a07fabc812"
     }
 }
 
@@ -108,11 +107,6 @@ function Prepare-PluginConfigs([string]$Name) {
     Copy-Item (Join-Path $RepoRoot "config\plugins\BanSystem\config.yml") (Join-Path $banData "config.yml") -Force
     Copy-Item (Join-Path $RepoRoot "config\plugins\BanSystem\ids.json") (Join-Path $banData "ids.json") -Force
 
-    if ($Name -eq "roleplay") {
-        $claimData = Join-Path $data "ClaimAndProtect"
-        [IO.Directory]::CreateDirectory($claimData) | Out-Null
-        Copy-Item (Join-Path $RepoRoot "config\plugins\ClaimAndProtect\config.yml") (Join-Path $claimData "config.yml") -Force
-    }
 }
 
 function Initialize-Backend([string]$Name) {
@@ -141,25 +135,6 @@ Require-Java
 Write-Host "Installing API 5-compatible PocketMine backends (Axolotl-PM 5.53.0) ..."
 Install-Backend "lobby" 19133 "Bedrock Network | Lobby" 2 0
 Install-Backend "roleplay" 19134 "Bedrock Network | Roleplay" 0 1
-
-# ClaimAndProtect requires the SimplePacketHandler virion. Inject it into the
-# released plugin PHAR so production servers do not need a dev-only virion loader.
-$virionDir = Join-Path $Root "virions"
-[IO.Directory]::CreateDirectory($virionDir) | Out-Null
-$virionPath = Join-Path $virionDir "SimplePacketHandler.phar"
-Download-Verified "https://github.com/Muqsit/SimplePacketHandler/releases/download/0.1.6/SimplePacketHandler_dev-32.phar" $virionPath "72e063235dc3c29c977d16b1ea8677813baa1d42bbce1fe8ec3b3107a9f60f70"
-$roleplayPhp = Join-Path $Root "roleplay\bin\php\php.exe"
-if (-not (Test-Path -LiteralPath $roleplayPhp -PathType Leaf)) {
-    $foundPhp = Get-ChildItem -Path (Join-Path $Root "roleplay") -Filter php.exe -File -Recurse | Select-Object -First 1
-    if (-not $foundPhp) { throw "Could not locate Roleplay bundled PHP for SimplePacketHandler injection." }
-    $roleplayPhp = $foundPhp.FullName
-}
-$claimPlugin = Join-Path $Root "roleplay\plugins\ClaimAndProtect.phar"
-& $roleplayPhp -d phar.readonly=0 $virionPath $claimPlugin
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $claimPlugin -PathType Leaf)) {
-    throw "Failed to inject the SimplePacketHandler virion into ClaimAndProtect."
-}
-Remove-Item -LiteralPath $virionDir -Recurse -Force
 
 Prepare-PluginConfigs "lobby"
 Prepare-PluginConfigs "roleplay"
