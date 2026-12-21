@@ -83,14 +83,6 @@ download_plugin() {
       url="https://plugins.vanillamine.com/get/FloatingText"
       expected="6fa940fbd1a262fe35d0817b5d2c248dd83aff1a18c420169f295830d37eaacb"
       ;;
-    ClaimAndProtect)
-      url="https://plugins.vanillamine.com/get/ClaimAndProtect"
-      expected="12ab64d02827c1484508e450ea21b83643b6168110f6316a0a98c4a07fabc812"
-      ;;
-    SimplePacketHandler)
-      url="https://github.com/Muqsit/SimplePacketHandler/releases/download/0.1.6/SimplePacketHandler_dev-32.phar"
-      expected="72e063235dc3c29c977d16b1ea8677813baa1d42bbce1fe8ec3b3107a9f60f70"
-      ;;
     *) echo "No pinned SHA-256 is defined for plugin: $id" >&2; exit 1 ;;
   esac
   curl -fL --retry 3 --retry-delay 2 "$url" -o "$dest"
@@ -173,14 +165,6 @@ for node in lobby roleplay; do
     download_plugin "$plugin" "$ROOT/$node/plugins/$plugin.phar"
   done
 done
-download_plugin ClaimAndProtect "$ROOT/roleplay/plugins/ClaimAndProtect.phar"
-mkdir -p "$ROOT/virions"
-download_plugin SimplePacketHandler "$ROOT/virions/SimplePacketHandler.phar"
-roleplay_php="$(find "$ROOT/roleplay/bin" -type f -name php -print -quit)"
-[[ -n "$roleplay_php" ]] || { echo "Could not locate Roleplay PHP for SimplePacketHandler injection." >&2; exit 1; }
-"$roleplay_php" -d phar.readonly=0 "$ROOT/virions/SimplePacketHandler.phar" "$ROOT/roleplay/plugins/ClaimAndProtect.phar"
-test -s "$ROOT/roleplay/plugins/ClaimAndProtect.phar"
-rm -rf "$ROOT/virions"
 download_plugin WDPEPMTransfer "$ROOT/lobby/plugins/WDPEPMTransfer.phar"
 download_plugin WDPEPMTransfer "$ROOT/roleplay/plugins/WDPEPMTransfer.phar"
 download_plugin MultiWorld "$ROOT/roleplay/plugins/MultiWorld.phar"
