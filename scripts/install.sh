@@ -91,7 +91,7 @@ download_plugin() {
   esac
   curl -fL --retry 3 --retry-delay 2 "$url" -o "$dest"
   [[ -s "$dest" ]] || { echo "Empty plugin download: $id" >&2; exit 1; }
-  printf '%s  %s\\n' "$expected" "$dest" | sha256sum -c -
+  printf '%s  %s\n' "$expected" "$dest" | sha256sum -c -
 }
 
 write_properties() {
@@ -222,8 +222,11 @@ PY
 
 # These configurations must exist before PocketMine's first boot so no plugin
 # can generate an unsafe default rank hierarchy or a duplicate local economy.
-prepare_plugin_configs "$ROOT/lobby" lobby
-prepare_plugin_configs "$ROOT/roleplay" roleplay
+prepare_plugin_configs lobby lobby
+prepare_plugin_configs roleplay roleplay
+mkdir -p "$ROOT/lobby/plugin_data/NetworkSuite" "$ROOT/roleplay/plugin_data/NetworkSuite"
+prepare_networksuite_config lobby
+prepare_networksuite_config roleplay
 
 
 write_properties "$ROOT/lobby" 19133 "Bedrock Network | Lobby" 2 0
@@ -266,11 +269,7 @@ echo "Generating PocketMine default config files (first start/clean stop)..."
 bootstrap_node "$ROOT/lobby"
 bootstrap_node "$ROOT/roleplay"
 
-# PMMP reads plugin configuration from plugin_data/<PluginName>/config.yml,
-# not from the source plugin directory. Override the defaults generated at bootstrap.
-mkdir -p "$ROOT/lobby/plugin_data/NetworkSuite" "$ROOT/roleplay/plugin_data/NetworkSuite"
-prepare_networksuite_config lobby
-prepare_networksuite_config roleplay
+# Runtime plugin_data is pre-configured before bootstrap, with shared storage paths.
 
 echo "Applying proxy-backend security settings..."
 bash "$REPO_ROOT/scripts/secure-downstreams.sh" "$ROOT"
