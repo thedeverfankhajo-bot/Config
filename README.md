@@ -88,8 +88,8 @@ NetworkSuite stores password hashes with PHP password_hash(); it never stores pl
 
 ### Windows Server x64 VPS
 - Windows Server x64 with PowerShell 5.1+
-- Java 17 or newer for WaterdogPE
-- Microsoft Visual C++ 2015–2022 Redistributable (x64) for the bundled PHP binary
+- The downloadable Windows release includes a portable Eclipse Temurin JDK 21 x64 and Microsoft Visual C++ 2015–2022 Redistributable installer; no separate Java install is needed to launch that prebuilt package.
+- Source installation via `scripts/install.ps1` still requires Java 17+ and the Microsoft Visual C++ 2015–2022 Redistributable (x64).
 - 4 GB RAM is a practical minimum; 6–8 GB is recommended for both backends and proxy
 
 Allow enough disk space for the two PHP runtimes, server files, worlds, plugins and backups. Run the Linux service as an unprivileged user, not as root.
@@ -203,10 +203,9 @@ The GitHub Actions workflow **Build downloadable Bedrock server pack** builds tw
 The workflow publishes a versioned **GitHub Release** automatically after both operating-system packages pass their install and security checks. Open [Releases](https://github.com/thedeverfankhajo-bot/Config/releases/latest) and download the matching ZIP plus its `.sha256` file:
 
 - **bedrock-network-linux-x64.zip** — Linux x86_64 VPS.
-- **bedrock-network-windows-x64.zip** — Windows Server x64 VPS.
-- **bedrock-network-multi-platform-offline-bundle.zip** — one download containing both platform ZIPs and their SHA-256 files for offline storage or deployment staging.
+- **bedrock-network-windows-x64.zip** — Windows Server x64 VPS; the ZIP itself is targeted at **500 MB decimal** (between 500,000,000 bytes and 500 MiB) and includes the portable Temurin JDK 21, the Microsoft Visual C++ 2015–2022 x64 Redistributable installer, both PocketMine-compatible backends, WaterdogPE, pinned plugins and the network configuration.
 
-Each platform archive contains the proxy, both backend runtimes, pinned plugins, configured network files and startup scripts. The release workflow verifies all three archive checksums and enforces a **500 MiB combined ZIP payload budget**; it does not add filler data to inflate the download. The same builds are also kept as GitHub Actions artifacts for 90 days.
+The Windows launcher automatically prefers the bundled JDK and falls back to system Java only when using an older/manual installation that does not contain `tools/java`. The Windows archive is stored without outer ZIP compression because PHP/JDK/JAR/PHAR files are already compressed or binary; the companion checksum is always provided. Linux remains a separate, smaller archive. The same platform builds are also kept as GitHub Actions artifacts for 90 days.
 
 ## Authentication and plugin compatibility
 
