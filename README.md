@@ -195,7 +195,18 @@ The GitHub Actions workflow **Build downloadable Bedrock server pack** builds tw
 - **bedrock-network-linux-x64** — Linux x86_64 package.
 - **bedrock-network-windows-x64** — Windows Server x64 package.
 
-Open the repository Actions tab, select the latest successful workflow run, and download the artifact for your operating system. Each artifact contains the proxy, two PocketMine-compatible backend runtimes, plugins, configured network files, launch scripts and a SHA-256 checksum. Archive size depends on the upstream runtime releases and is reported by the workflow; it is not guessed or hard-coded. Actions artifacts are retained for 90 days.
+The workflow publishes a versioned **GitHub Release** automatically after both operating-system packages pass their install and security checks. Open [Releases](https://github.com/thedeverfankhajo-bot/Config/releases/latest) and download the matching ZIP plus its `.sha256` file:
+
+- **bedrock-network-linux-x64.zip** — Linux x86_64 VPS.
+- **bedrock-network-windows-x64.zip** — Windows Server x64 VPS.
+
+Each archive contains the proxy, both backend runtimes, pinned plugins, configured network files, startup/install scripts and a SHA-256 checksum file. The release workflow rejects any archive larger than **500 MiB** and verifies both checksums before publishing. The same builds are also kept as GitHub Actions artifacts for 90 days.
+
+## Authentication and plugin compatibility
+
+Unauthenticated Lobby players can use only `/login` and `/register`. Other player commands are cancelled until authentication succeeds, in addition to the existing movement, chat, interaction, item-drop and damage restrictions.
+
+The packaged third-party plugins are pinned by version and SHA-256 in `config/plugins/manifest.yml`. New plugins are added only after checking their declared API range, maintenance status, license and runtime behavior. Some plugins advertise a broad PM5 API range but directly use PocketMine network packet internals; that can make them incompatible with the Axolotl-PM continuation. Avoid installing unverified PHARs or duplicate economy, transfer, rank or moderation systems.
 
 ## Shared storage, database and backups
 
@@ -235,4 +246,4 @@ Back up the following while the PocketMine processes are stopped cleanly:
 
 ## Validation status
 
-GitHub Actions checks PHP syntax, builds the NetworkSuite PHAR, parses PowerShell scripts, and checks shell-script syntax. The package workflows install the pinned plugin stack on both operating systems, prepare the shared RankSystem and NetworkSuite data paths, bootstrap both PocketMine backends, validate plugin files and security defaults, test the Xbox Live toggle in both directions, and produce OS-specific ZIP artifacts with SHA-256 checksums. A successful CI/package run verifies installation and startup, not full in-game behaviour. Test rank changes, moderation across both backends, NetherNet connectivity and gameplay with real Bedrock clients before opening the public server.
+GitHub Actions tests the unauthenticated-command allow-list, checks PHP syntax, builds the NetworkSuite PHAR, parses PowerShell scripts, and checks shell-script syntax. The package workflows install the pinned plugin stack on both operating systems, prepare the shared RankSystem and NetworkSuite data paths, bootstrap both PocketMine backends, validate plugin files and security defaults, test the Xbox Live toggle in both directions, and produce OS-specific ZIP artifacts with SHA-256 checksums. A separate release job enforces the 500 MiB per-archive limit, verifies checksums, and publishes both packages as a versioned GitHub Release. A successful CI/package run verifies installation and startup, not full in-game behaviour. Test rank changes, moderation across both backends, NetherNet connectivity and gameplay with real Bedrock clients before opening the public server.
