@@ -33,8 +33,273 @@ jobs:
           test -x "$ROOT/scripts/set-xbox-auth.sh"
           test -x "$ROOT/scripts/configure-nethernet-ip.sh"
           grep -q '^online_mode: false$' "$ROOT/proxy/config.yml"
-          grep -q '^  enabled: true$' "$ROOT/proxy/config.yml"
-          grep -q '^  udp_port: 19135$' "$ROOT/proxy/config.yml"
+          grep -q '^  transport: both
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/lobby/server.properties"
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/roleplay/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/lobby/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/roleplay/server.properties"
+          grep -q 'verify-xuid: false' "$ROOT/lobby/pocketmine.yml"
+          grep -q 'verify-xuid: false' "$ROOT/roleplay/pocketmine.yml"
+          # Exercise the Xbox Live toggle and verify offline remains the final default.
+          bash "$ROOT/scripts/set-xbox-auth.sh" "$ROOT" true
+          grep -q '^online_mode: true
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr bedrock-network-linux-x64.zip bedrock-network
+          sha256sum bedrock-network-linux-x64.zip > bedrock-network-linux-x64.zip.sha256
+          cp bedrock-network-linux-x64.zip "$GITHUB_WORKSPACE/"
+          cp bedrock-network-linux-x64.zip.sha256 "$GITHUB_WORKSPACE/"
+          du -h bedrock-network-linux-x64.zip
+      - name: Upload downloadable server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-linux-x64
+          path: |
+            bedrock-network-linux-x64.zip
+            bedrock-network-linux-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ "$ROOT/proxy/config.yml"
+          grep -q '^  webrtc_port: 19135
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/lobby/server.properties"
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/roleplay/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/lobby/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/roleplay/server.properties"
+          grep -q 'verify-xuid: false' "$ROOT/lobby/pocketmine.yml"
+          grep -q 'verify-xuid: false' "$ROOT/roleplay/pocketmine.yml"
+      - name: Create runtime ZIP and SHA-256
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr bedrock-network-linux-x64.zip bedrock-network
+          sha256sum bedrock-network-linux-x64.zip > bedrock-network-linux-x64.zip.sha256
+          cp bedrock-network-linux-x64.zip "$GITHUB_WORKSPACE/"
+          cp bedrock-network-linux-x64.zip.sha256 "$GITHUB_WORKSPACE/"
+          du -h bedrock-network-linux-x64.zip
+      - name: Upload downloadable server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-linux-x64
+          path: |
+            bedrock-network-linux-x64.zip
+            bedrock-network-linux-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ "$ROOT/proxy/config.yml"
+          grep -q '^    mode: builtin
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/lobby/server.properties"
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/roleplay/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/lobby/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/roleplay/server.properties"
+          grep -q 'verify-xuid: false' "$ROOT/lobby/pocketmine.yml"
+          grep -q 'verify-xuid: false' "$ROOT/roleplay/pocketmine.yml"
+      - name: Create runtime ZIP and SHA-256
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr bedrock-network-linux-x64.zip bedrock-network
+          sha256sum bedrock-network-linux-x64.zip > bedrock-network-linux-x64.zip.sha256
+          cp bedrock-network-linux-x64.zip "$GITHUB_WORKSPACE/"
+          cp bedrock-network-linux-x64.zip.sha256 "$GITHUB_WORKSPACE/"
+          du -h bedrock-network-linux-x64.zip
+      - name: Upload downloadable server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-linux-x64
+          path: |
+            bedrock-network-linux-x64.zip
+            bedrock-network-linux-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ "$ROOT/proxy/config.yml"
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/lobby/server.properties"
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/roleplay/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/lobby/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/roleplay/server.properties"
+          grep -q 'verify-xuid: false' "$ROOT/lobby/pocketmine.yml"
+          grep -q 'verify-xuid: false' "$ROOT/roleplay/pocketmine.yml"
+      - name: Create runtime ZIP and SHA-256
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr bedrock-network-linux-x64.zip bedrock-network
+          sha256sum bedrock-network-linux-x64.zip > bedrock-network-linux-x64.zip.sha256
+          cp bedrock-network-linux-x64.zip "$GITHUB_WORKSPACE/"
+          cp bedrock-network-linux-x64.zip.sha256 "$GITHUB_WORKSPACE/"
+          du -h bedrock-network-linux-x64.zip
+      - name: Upload downloadable server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-linux-x64
+          path: |
+            bedrock-network-linux-x64.zip
+            bedrock-network-linux-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ "$ROOT/proxy/config.yml"
+          bash "$ROOT/scripts/set-xbox-auth.sh" "$ROOT" false
+          grep -q '^online_mode: false
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr bedrock-network-linux-x64.zip bedrock-network
+          sha256sum bedrock-network-linux-x64.zip > bedrock-network-linux-x64.zip.sha256
+          cp bedrock-network-linux-x64.zip "$GITHUB_WORKSPACE/"
+          cp bedrock-network-linux-x64.zip.sha256 "$GITHUB_WORKSPACE/"
+          du -h bedrock-network-linux-x64.zip
+      - name: Upload downloadable server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-linux-x64
+          path: |
+            bedrock-network-linux-x64.zip
+            bedrock-network-linux-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ "$ROOT/proxy/config.yml"
+          grep -q '^  webrtc_port: 19135
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/lobby/server.properties"
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/roleplay/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/lobby/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/roleplay/server.properties"
+          grep -q 'verify-xuid: false' "$ROOT/lobby/pocketmine.yml"
+          grep -q 'verify-xuid: false' "$ROOT/roleplay/pocketmine.yml"
+      - name: Create runtime ZIP and SHA-256
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr bedrock-network-linux-x64.zip bedrock-network
+          sha256sum bedrock-network-linux-x64.zip > bedrock-network-linux-x64.zip.sha256
+          cp bedrock-network-linux-x64.zip "$GITHUB_WORKSPACE/"
+          cp bedrock-network-linux-x64.zip.sha256 "$GITHUB_WORKSPACE/"
+          du -h bedrock-network-linux-x64.zip
+      - name: Upload downloadable server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-linux-x64
+          path: |
+            bedrock-network-linux-x64.zip
+            bedrock-network-linux-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ "$ROOT/proxy/config.yml"
+          grep -q '^    mode: builtin
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/lobby/server.properties"
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/roleplay/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/lobby/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/roleplay/server.properties"
+          grep -q 'verify-xuid: false' "$ROOT/lobby/pocketmine.yml"
+          grep -q 'verify-xuid: false' "$ROOT/roleplay/pocketmine.yml"
+      - name: Create runtime ZIP and SHA-256
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr bedrock-network-linux-x64.zip bedrock-network
+          sha256sum bedrock-network-linux-x64.zip > bedrock-network-linux-x64.zip.sha256
+          cp bedrock-network-linux-x64.zip "$GITHUB_WORKSPACE/"
+          cp bedrock-network-linux-x64.zip.sha256 "$GITHUB_WORKSPACE/"
+          du -h bedrock-network-linux-x64.zip
+      - name: Upload downloadable server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-linux-x64
+          path: |
+            bedrock-network-linux-x64.zip
+            bedrock-network-linux-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ "$ROOT/proxy/config.yml"
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/lobby/server.properties"
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/roleplay/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/lobby/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/roleplay/server.properties"
+          grep -q 'verify-xuid: false' "$ROOT/lobby/pocketmine.yml"
+          grep -q 'verify-xuid: false' "$ROOT/roleplay/pocketmine.yml"
+      - name: Create runtime ZIP and SHA-256
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr bedrock-network-linux-x64.zip bedrock-network
+          sha256sum bedrock-network-linux-x64.zip > bedrock-network-linux-x64.zip.sha256
+          cp bedrock-network-linux-x64.zip "$GITHUB_WORKSPACE/"
+          cp bedrock-network-linux-x64.zip.sha256 "$GITHUB_WORKSPACE/"
+          du -h bedrock-network-linux-x64.zip
+      - name: Upload downloadable server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-linux-x64
+          path: |
+            bedrock-network-linux-x64.zip
+            bedrock-network-linux-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ "$ROOT/proxy/config.yml"
+          # Test the NetherNet IP updater against a disposable copy, not the package config.
+          mkdir -p "$RUNNER_TEMP/nethernet-check/proxy"
+          cp "$ROOT/proxy/config.yml" "$RUNNER_TEMP/nethernet-check/proxy/config.yml"
+          PUBLIC_IP=203.0.113.10 bash "$ROOT/scripts/configure-nethernet-ip.sh" "$RUNNER_TEMP/nethernet-check"
+          grep -q '      - "203.0.113.10"' "$RUNNER_TEMP/nethernet-check/proxy/config.yml"
+      - name: Create runtime ZIP and SHA-256
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr bedrock-network-linux-x64.zip bedrock-network
+          sha256sum bedrock-network-linux-x64.zip > bedrock-network-linux-x64.zip.sha256
+          cp bedrock-network-linux-x64.zip "$GITHUB_WORKSPACE/"
+          cp bedrock-network-linux-x64.zip.sha256 "$GITHUB_WORKSPACE/"
+          du -h bedrock-network-linux-x64.zip
+      - name: Upload downloadable server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-linux-x64
+          path: |
+            bedrock-network-linux-x64.zip
+            bedrock-network-linux-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ "$ROOT/proxy/config.yml"
+          grep -q '^  webrtc_port: 19135
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/lobby/server.properties"
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/roleplay/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/lobby/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/roleplay/server.properties"
+          grep -q 'verify-xuid: false' "$ROOT/lobby/pocketmine.yml"
+          grep -q 'verify-xuid: false' "$ROOT/roleplay/pocketmine.yml"
+      - name: Create runtime ZIP and SHA-256
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr bedrock-network-linux-x64.zip bedrock-network
+          sha256sum bedrock-network-linux-x64.zip > bedrock-network-linux-x64.zip.sha256
+          cp bedrock-network-linux-x64.zip "$GITHUB_WORKSPACE/"
+          cp bedrock-network-linux-x64.zip.sha256 "$GITHUB_WORKSPACE/"
+          du -h bedrock-network-linux-x64.zip
+      - name: Upload downloadable server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-linux-x64
+          path: |
+            bedrock-network-linux-x64.zip
+            bedrock-network-linux-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ "$ROOT/proxy/config.yml"
+          grep -q '^    mode: builtin
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/lobby/server.properties"
+          grep -q '^server-ip=127.0.0.1$' "$ROOT/roleplay/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/lobby/server.properties"
+          grep -q '^xbox-auth=false$' "$ROOT/roleplay/server.properties"
+          grep -q 'verify-xuid: false' "$ROOT/lobby/pocketmine.yml"
+          grep -q 'verify-xuid: false' "$ROOT/roleplay/pocketmine.yml"
+      - name: Create runtime ZIP and SHA-256
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr bedrock-network-linux-x64.zip bedrock-network
+          sha256sum bedrock-network-linux-x64.zip > bedrock-network-linux-x64.zip.sha256
+          cp bedrock-network-linux-x64.zip "$GITHUB_WORKSPACE/"
+          cp bedrock-network-linux-x64.zip.sha256 "$GITHUB_WORKSPACE/"
+          du -h bedrock-network-linux-x64.zip
+      - name: Upload downloadable server pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-linux-x64
+          path: |
+            bedrock-network-linux-x64.zip
+            bedrock-network-linux-x64.zip.sha256
+          compression-level: 0
+          retention-days: 90
+ "$ROOT/proxy/config.yml"
           grep -q '^server-ip=127.0.0.1$' "$ROOT/lobby/server.properties"
           grep -q '^server-ip=127.0.0.1$' "$ROOT/roleplay/server.properties"
           grep -q '^xbox-auth=false$' "$ROOT/lobby/server.properties"
