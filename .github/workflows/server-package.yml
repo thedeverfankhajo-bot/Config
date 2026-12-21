@@ -227,8 +227,38 @@ jobs:
         run: |
           $root = Join-Path $env:RUNNER_TEMP "bedrock-network"
           $archive = Join-Path $env:RUNNER_TEMP "bedrock-network-windows-x64.zip"
+
+          # jmods are optional developer inputs used by jlink, not runtime
+          # files. Remove the smallest optional modules until the stored ZIP
+          # payload is 500-515 MB, leaving room for ZIP headers below 500 MiB.
+          $minimumPayloadBytes = [long]500000000
+          $targetPayloadBytes = [long]515000000
+          $payloadBytes = [long](Get-ChildItem -LiteralPath $root -File -Recurse | Measure-Object -Property Length -Sum).Sum
+          $jmodsDir = Join-Path $root "tools\java\jmods"
+          if (Test-Path -LiteralPath $jmodsDir -PathType Container) {
+            $optionalJmods = Get-ChildItem -LiteralPath $jmodsDir -Filter "*.jmod" -File | Sort-Object Length
+            foreach ($module in $optionalJmods) {
+              if ($payloadBytes -le $targetPayloadBytes) { break }
+              $nextPayloadBytes = $payloadBytes - [long]$module.Length
+              if ($nextPayloadBytes -ge $minimumPayloadBytes) {
+                Remove-Item -LiteralPath $module.FullName -Force
+                $payloadBytes = $nextPayloadBytes
+                Write-Host "Omitted optional jlink input $($module.Name); server runtime modules remain in lib\modules."
+              }
+            }
+          }
+          if ($payloadBytes -lt $minimumPayloadBytes -or $payloadBytes -gt $targetPayloadBytes) {
+            throw "Could not fit Windows runtime payload into 500-515 MB without removing required runtime files. Payload bytes: $payloadBytes"
+          }
+          Write-Host "Windows runtime payload before ZIP headers: $payloadBytes bytes."
+
           # Avoid recompressing PHP/JDK/JAR/PHAR runtime files.
           Compress-Archive -Path "$root\*" -DestinationPath $archive -CompressionLevel NoCompression
+          $archiveBytes = (Get-Item -LiteralPath $archive).Length
+          if ($archiveBytes -lt 500000000 -or $archiveBytes -gt 500 * 1024 * 1024) {
+            throw "Windows ZIP must be 500 MB decimal or larger and no more than 500 MiB. Actual bytes: $archiveBytes"
+          }
+          Write-Host "Windows ZIP size verified: $archiveBytes bytes ($([Math]::Round($archiveBytes / 1000000, 2)) MB decimal)."
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
           [IO.File]::WriteAllText("$archive.sha256", "$hash  bedrock-network-windows-x64.zip" + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false)))
           Copy-Item $archive $env:GITHUB_WORKSPACE
