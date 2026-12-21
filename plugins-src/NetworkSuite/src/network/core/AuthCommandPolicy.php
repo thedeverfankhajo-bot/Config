@@ -5,7 +5,11 @@ namespace network\core;
 
 final class AuthCommandPolicy{
 
-    public static function allowsUnauthenticatedCommand(string $message) : bool{
-        return preg_match('~^/(?:login|register)(?:\\s|$)~i', trim($message)) === 1;
+    /**
+     * Receives Command::getLabel() after the PocketMine command map resolves aliases.
+     */
+    public static function allowsUnauthenticatedCommand(?string $resolvedCommandLabel) : bool{
+        return $resolvedCommandLabel !== null &&
+            in_array(strtolower($resolvedCommandLabel), ["login", "register"], true);
     }
 }
