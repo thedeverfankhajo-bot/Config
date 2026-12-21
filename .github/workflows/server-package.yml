@@ -219,7 +219,7 @@ jobs:
               echo "Package exceeds the 500 MiB release limit: $archive ($size bytes)" >&2
               exit 1
             fi
-            sha256sum --check "$checksum"
+            (cd release-assets && sha256sum --check "bedrock-network-$platform-x64.zip.sha256")
           done
 
       - name: Create or refresh the downloadable GitHub Release
