@@ -26,7 +26,75 @@ jobs:
           test -s "$RUNNER_TEMP/bedrock-network/lobby/plugins/WDPEPMTransfer.phar"
           test -s "$RUNNER_TEMP/bedrock-network/roleplay/plugins/WDPEPMTransfer.phar"
           test -s "$RUNNER_TEMP/bedrock-network/roleplay/plugins/MultiWorld.phar"
-          grep -q '^online_mode: false$' "$RUNNER_TEMP/bedrock-network/proxy/config.yml"
+          test -x "$RUNNER_TEMP/bedrock-network/scripts/start-network.sh"
+          test -x "$RUNNER_TEMP/bedrock-network/scripts/set-xbox-auth.sh"
+          test -x "$RUNNER_TEMP/bedrock-network/scripts/configure-nethernet-ip.sh"
+          grep -q '^online_mode: false
+          grep -q '^server-ip=127.0.0.1$' "$RUNNER_TEMP/bedrock-network/lobby/server.properties"
+          grep -q '^server-ip=127.0.0.1$' "$RUNNER_TEMP/bedrock-network/roleplay/server.properties"
+          grep -q '^xbox-auth=false$' "$RUNNER_TEMP/bedrock-network/lobby/server.properties"
+          grep -q '^xbox-auth=false$' "$RUNNER_TEMP/bedrock-network/roleplay/server.properties"
+          grep -q 'verify-xuid: false' "$RUNNER_TEMP/bedrock-network/lobby/pocketmine.yml"
+          grep -q 'verify-xuid: false' "$RUNNER_TEMP/bedrock-network/roleplay/pocketmine.yml"
+      - name: Create package archive and checksum
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr bedrock-network-linux-x64.zip bedrock-network
+          sha256sum bedrock-network-linux-x64.zip > bedrock-network-linux-x64.zip.sha256
+          du -h bedrock-network-linux-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-linux-x64
+          path: |
+            ${{ runner.temp }}/bedrock-network-linux-x64.zip
+            ${{ runner.temp }}/bedrock-network-linux-x64.zip.sha256
+          compression-level: 0
+          retention-days: 14
+ "$RUNNER_TEMP/bedrock-network/proxy/config.yml"
+          grep -q '^  enabled: true
+          grep -q '^server-ip=127.0.0.1$' "$RUNNER_TEMP/bedrock-network/lobby/server.properties"
+          grep -q '^server-ip=127.0.0.1$' "$RUNNER_TEMP/bedrock-network/roleplay/server.properties"
+          grep -q '^xbox-auth=false$' "$RUNNER_TEMP/bedrock-network/lobby/server.properties"
+          grep -q '^xbox-auth=false$' "$RUNNER_TEMP/bedrock-network/roleplay/server.properties"
+          grep -q 'verify-xuid: false' "$RUNNER_TEMP/bedrock-network/lobby/pocketmine.yml"
+          grep -q 'verify-xuid: false' "$RUNNER_TEMP/bedrock-network/roleplay/pocketmine.yml"
+      - name: Create package archive and checksum
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr bedrock-network-linux-x64.zip bedrock-network
+          sha256sum bedrock-network-linux-x64.zip > bedrock-network-linux-x64.zip.sha256
+          du -h bedrock-network-linux-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-linux-x64
+          path: |
+            ${{ runner.temp }}/bedrock-network-linux-x64.zip
+            ${{ runner.temp }}/bedrock-network-linux-x64.zip.sha256
+          compression-level: 0
+          retention-days: 14
+ "$RUNNER_TEMP/bedrock-network/proxy/config.yml"
+          grep -q '^  udp_port: 19135
+          grep -q '^server-ip=127.0.0.1$' "$RUNNER_TEMP/bedrock-network/lobby/server.properties"
+          grep -q '^server-ip=127.0.0.1$' "$RUNNER_TEMP/bedrock-network/roleplay/server.properties"
+          grep -q '^xbox-auth=false$' "$RUNNER_TEMP/bedrock-network/lobby/server.properties"
+          grep -q '^xbox-auth=false$' "$RUNNER_TEMP/bedrock-network/roleplay/server.properties"
+          grep -q 'verify-xuid: false' "$RUNNER_TEMP/bedrock-network/lobby/pocketmine.yml"
+          grep -q 'verify-xuid: false' "$RUNNER_TEMP/bedrock-network/roleplay/pocketmine.yml"
+      - name: Create package archive and checksum
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr bedrock-network-linux-x64.zip bedrock-network
+          sha256sum bedrock-network-linux-x64.zip > bedrock-network-linux-x64.zip.sha256
+          du -h bedrock-network-linux-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-network-linux-x64
+          path: |
+            ${{ runner.temp }}/bedrock-network-linux-x64.zip
+            ${{ runner.temp }}/bedrock-network-linux-x64.zip.sha256
+          compression-level: 0
+          retention-days: 14
+ "$RUNNER_TEMP/bedrock-network/proxy/config.yml"
           grep -q '^server-ip=127.0.0.1$' "$RUNNER_TEMP/bedrock-network/lobby/server.properties"
           grep -q '^server-ip=127.0.0.1$' "$RUNNER_TEMP/bedrock-network/roleplay/server.properties"
           grep -q '^xbox-auth=false$' "$RUNNER_TEMP/bedrock-network/lobby/server.properties"
