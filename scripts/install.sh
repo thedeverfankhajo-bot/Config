@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="${1:-$HOME/bedrock-network}"
+ROOT="$(mkdir -p "$ROOT" && cd "$ROOT" && pwd)"
+
+need() {
+  command -v "$1" >/dev/null 2>&1 || { echo "Missing required command: $1" >&2; exit 1; }
+}
+for tool in curl tar unzip python3 sha256sum find; do need "$tool"; done
+command -v java >/dev/null 2>&1 || { echo "Java 17+ is required for WaterdogPE." >&2; exit 1; }
+JAVA_MAJOR="$(java -version 2>&1 | sed -nE 's/.*version "([0-9]+).*/\1/p' | head -n1)"
+if [[ -z "$JAVA_MAJOR" || "$JAVA_MAJOR" -lt 17 ]]; then
+  echo "WaterdogPE requires Java 17 or newer. Detected: ${JAVA_MAJOR:-unknown}" >&2
+  exit 1
+fi
+
+install_pmmp() {
+  local node="$1"
+  mkdir -p "$node"
+  if [[ ! -x "$node/start.sh" ]]; then
+    echo "Downloading the latest stable PocketMine-MP into $node"
+    (cd "$node" && curl -fsSL https://get.pmmp.io | bash -s - -r)
+  fi
+  [[ -x "$node/start.sh" ]] || { echo "PocketMine installer did not produce start.sh in $node" >&2; exit 1; }
+  mkdir -p "$node/plugins/NetworkSuite"
+}
+
+build_networksuite() {
+  local node="$1"
+  local php_bin
+  php_bin="$(find "$node/bin" -type f \( -name php -o -name php.exe \) -print -quit)"
+  [[ -n "$php_bin" ]] || { echo "Could not locate PocketMine bundled PHP in $node/bin" >&2; exit 1; }
+  "$php_bin" -d phar.readonly=0 "$REPO_ROOT/scripts/build-phar.php" \
+    "$REPO_ROOT/plugins-src/NetworkSuite" "$node/plugins/NetworkSuite.phar"
+}
+
+download_plugin() {
+  local id="$1"
+  local dest="$2"
+  local url="https://plugins.vanillamine.com/get/$id"
+  curl -fL --retry 3 --retry-delay 2 "$url" -o "$dest"
+  [[ -s "$dest" ]] || { echo "Empty plugin download: $id" >&2; exit 1; }
+}
+
+write_properties() {
+  local node="$1"
+  local port="$2"
+  local motd="$3"
+  cat > "$node/server.properties" <<EOF
+# Backend is intentionally loopback-only; connect through WaterdogPE.
+motd=$motd
+server-port=$port
+server-ip=127.0.0.1
+max-players=60
+white-list=false
+announce-player-achievements=false
+spawn-protection=0
+view-distance=8
+tick-distance=4
+player-idle-timeout=0
+max-threads=4
+enable-query=false
+enable-ipv6=false
+xbox-auth=false
+EOF
+}
+
+bootstrap_node() {
+  local node="$1"
+  local fifo="$node/.bootstrap-console"
+  local log="$node/bootstrap.log"
+  rm -f "$fifo"
+  mkfifo "$fifo"
+  exec 9<>"$fifo"
+  (cd "$node" && ./start.sh --no-wizard < "$fifo" > "$log" 2>&1) &
+  local pid=$!
+  local ready=0
+  for _ in $(seq 1 150); do
+    if grep -q "Done (" "$log" 2>/dev/null; then ready=1; break; fi
+    if ! kill -0 "$pid" 2>/dev/null; then break; fi
+    sleep 1
+  done
+  if [[ "$ready" -eq 1 ]]; then
+    printf 'stop\n' >&9
+    wait "$pid" || true
+  else
+    echo "PocketMine bootstrap did not reach ready state in $node. Last log lines:" >&2
+    tail -n 50 "$log" >&2 || true
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+    exec 9>&-
+    rm -f "$fifo"
+    return 1
+  fi
+  exec 9>&-
+  rm -f "$fifo"
+}
+
+echo "Installing two PocketMine-MP backend nodes..."
+install_pmmp "$ROOT/lobby"
+install_pmmp "$ROOT/roleplay"
+
+echo "Building NetworkSuite plugin..."
+build_networksuite "$ROOT/lobby"
+build_networksuite "$ROOT/roleplay"
+
+echo "Installing Waterdog transfer plugin on both backend nodes..."
+download_plugin WDPEPMTransfer "$ROOT/lobby/plugins/WDPEPMTransfer.phar"
+download_plugin WDPEPMTransfer "$ROOT/roleplay/plugins/WDPEPMTransfer.phar"
+
+echo "Installing MultiWorld on the roleplay node..."
+download_plugin MultiWorld "$ROOT/roleplay/plugins/MultiWorld.phar"
+# MultiWorld 2.1.2 checksum published by VanillaMine (API 5.36–5.99).
+echo "6292a9fb112474a3a1b86ae2146dc63532dad9b2d89a0e31a2d2d19b3cc993e7  $ROOT/roleplay/plugins/MultiWorld.phar" | sha256sum -c -
+
+cp "$REPO_ROOT/config/lobby/network-suite.yml" "$ROOT/lobby/plugins/NetworkSuite/config.yml"
+cp "$REPO_ROOT/config/roleplay/network-suite.yml" "$ROOT/roleplay/plugins/NetworkSuite/config.yml"
+write_properties "$ROOT/lobby" 19133 "Bedrock Network | Lobby"
+write_properties "$ROOT/roleplay" 19134 "Bedrock Network | Roleplay"
+
+echo "Downloading WaterdogPE release..."
+mkdir -p "$ROOT/proxy"
+release_json="$(mktemp)"
+curl -fsSL https://api.github.com/repos/WaterdogPE/WaterdogPE/releases/latest -o "$release_json"
+waterdog_url="$(python3 - "$release_json" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    release = json.load(f)
+assets = release.get("assets", [])
+preferred = [a for a in assets if a.get("name", "").lower() == "waterdog.jar"]
+jars = preferred or [a for a in assets if a.get("name", "").lower().endswith(".jar")]
+if not jars:
+    raise SystemExit("No WaterdogPE .jar release asset found.")
+print(jars[0]["browser_download_url"])
+PY
+)"
+rm -f "$release_json"
+curl -fL --retry 3 "$waterdog_url" -o "$ROOT/proxy/Waterdog.jar"
+[[ -s "$ROOT/proxy/Waterdog.jar" ]] || { echo "Waterdog.jar download is empty." >&2; exit 1; }
+
+cp "$REPO_ROOT/config/waterdog/config.yml" "$ROOT/proxy/config.yml"
+cat > "$ROOT/proxy/start.sh" <<'EOF'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+cd "$(dirname "$0")"
+exec java -Xms512M -Xmx2G -Dio.netty.tryReflectionSetAccessible=true --add-opens java.base/jdk.internal.misc=ALL-UNNAMED -jar Waterdog.jar
+EOF
+chmod +x "$ROOT/proxy/start.sh"
+
+echo "Generating PocketMine default config files (first start/clean stop)..."
+bootstrap_node "$ROOT/lobby"
+bootstrap_node "$ROOT/roleplay"
+
+echo "Applying proxy-backend security settings..."
+bash "$REPO_ROOT/scripts/secure-downstreams.sh" "$ROOT"
+
+cat > "$ROOT/START-HERE.txt" <<EOF
+Bedrock Network runtime directory
+=================================
+1) Review proxy/config.yml and confirm that the public host uses UDP 19132.
+2) Open ONLY UDP 19132 publicly. Keep backend ports 19133/19134 private.
+3) Start the network with: bash "$REPO_ROOT/scripts/start-network.sh" "$ROOT"
+4) Add the Waterdog IP and UDP port 19132 to Bedrock clients.
+Backend consoles must be shut down cleanly with the PocketMine 'stop' command.
+EOF
+
+echo
+echo "Installation completed in: $ROOT"
+echo "Start with: bash \"$REPO_ROOT/scripts/start-network.sh\" \"$ROOT\""
+echo "Runtime size: $(du -sh "$ROOT" | cut -f1)"
