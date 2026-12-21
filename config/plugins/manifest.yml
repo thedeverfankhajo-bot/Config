@@ -56,8 +56,6 @@ plugins:
     scope: [lobby, roleplay]
     source: "https://plugins.vanillamine.com/get/WDPEPMTransfer"
     upstream: "https://github.com/xwertxy/WDPEPMTransfer"
-    api: "5.0.0 - 5.99.0"
-    license: "LGPL-2.1"
     api: "5.0.0 - 5.36.0"
     license: "LGPL-2.1"
     sha256: "256490f35d01930ce7a0c2f71e736de3fa00684c3ee9358fbc9df61315f128d1"
