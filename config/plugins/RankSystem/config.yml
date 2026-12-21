@@ -1,0 +1,24 @@
+config-version: 2
+default-language: en_US
+rank-expire-notification: true
+auto-migrator: false
+database:
+  type: sqlite
+  sqlite:
+    file: "__SHARED_RANK_DB__"
+  worker-limit: 1
+Default_Rank: Guest
+Global_Perms: []
+Hierarchy:
+  - Owner
+  - Admin
+  - Moderator
+  - Helper
+  - VIP
+  - Guest
+nametag:
+  enabled: true
+  format: "{nametag_ranks_prefix}{nametag_name-color}{name}"
+chat:
+  enabled: true
+  format: "{chat_ranks_prefix}{chat_name-color}{name}{chat_format}{message}"
