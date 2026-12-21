@@ -37,7 +37,7 @@ The public client connection uses WaterdogPE:
 
 Only these three proxy ports should be public. Lobby and Roleplay bind to 127.0.0.1 on UDP/19133 and UDP/19134; keep both backend ports private and do not expose them to the internet.
 
-NetherNet is enabled with builtin signaling, and the launcher tries to discover the VPS public IPv4 and populate Waterdog's ICE advertised address. If the server is behind a NAT, set the reachable public address explicitly:
+Waterdog is configured with `listener.transport: both`, `nethernet.webrtc_port: 19135`, and `nethernet.signaling.mode: builtin`. and the launcher tries to discover the VPS public IPv4 and populate `nethernet.signaling.advertise_addresses` in Waterdog's ICE configuration. If the server is behind a NAT, set the reachable public address explicitly:
 
     PUBLIC_IP=198.51.100.10 bash "$HOME/bedrock-network/scripts/configure-nethernet-ip.sh" "$HOME/bedrock-network"
 
@@ -133,7 +133,7 @@ PocketMine-compatible software is not the official Vanilla Bedrock Dedicated Ser
 
 ## Downloadable server package
 
-The GitHub Actions workflow **Build downloadable Bedrock server pack** runs after pushes to `main`. It installs both PocketMine backends, WaterdogPE and all listed plugins, validates the generated runtime configuration, and creates a ZIP plus SHA-256 checksum as an Actions artifact. The artifact is retained for 14 days.
+The GitHub Actions workflow **Build downloadable Bedrock server pack** runs after pushes to `main`. It installs both PocketMine backends, WaterdogPE and all listed plugins, validates the generated runtime configuration, and creates a ZIP plus SHA-256 checksum as an Actions artifact. The artifact is retained for 90 days.
 
 Open the repository **Actions** tab, select the latest successful `Build downloadable Bedrock server pack` run, and download the `bedrock-network-linux-x64` artifact. The archive size depends on the upstream runtime releases; it is not guessed or hard-coded.
 
