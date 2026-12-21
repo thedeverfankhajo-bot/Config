@@ -25,10 +25,10 @@ The original PocketMine-MP upstream was archived in July 2026 and its last offic
 | BadWordBlocker 2.0.4 | Lobby + Roleplay | Profanity, duplicate/spam, caps, address and sign filtering |
 | BanSystem 3.2.0 | Lobby + Roleplay | Staff tools: freeze, spectate, vanish and local chat mute; its separate ban/mute/warn stores are disabled |
 | FloatingText 1.0.0 | Lobby + Roleplay | Persistent hologram/floating text with player and online placeholders |
-| WDPEPMTransfer | Lobby + Roleplay | Backend-to-backend transfer commands |
-| MultiWorld | Roleplay | Additional world management |
+| WDPEPMTransfer 1.0.0 | Lobby + Roleplay | Backend-to-backend transfer commands |
+| MultiWorld 2.1.2 | Roleplay | Additional world management and custom world generators |
 
-Plugin versions, upstream URLs and SHA-256 pins are recorded in [config/plugins/manifest.yml](config/plugins/manifest.yml). All third-party PHAR downloads are checksum-verified by both installers. ClaimAndProtect 1.0.1 was evaluated but excluded from the downloadable pack because its released PHAR fails at startup on the pinned PM5 runtime with a missing SimplePacketHandler class; the build omits it rather than shipping a crashing Roleplay backend.
+All seven third-party PHAR plugins, their versions, upstream projects, API ranges where published, licenses and SHA-256 pins are recorded in [config/plugins/manifest.yml](config/plugins/manifest.yml). The custom NetworkSuite plugin is built from this repository's source. Both installers verify every downloaded PHAR against its pinned SHA-256. ClaimAndProtect 1.0.1 was evaluated but excluded from the downloadable pack because its released PHAR fails at startup on the pinned PM5 runtime with a missing SimplePacketHandler class; the build omits it rather than shipping a crashing Roleplay backend.
 
 ## Network and firewall
 
