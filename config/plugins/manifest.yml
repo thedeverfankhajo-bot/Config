@@ -1,0 +1,36 @@
+schema-version: 1
+runtime:
+  pocketmine-api: 5
+  php: "8.4"
+plugins:
+  RankSystem:
+    version: "1.2.2"
+    scope: [lobby, roleplay]
+    source: "https://github.com/IvanCraft623/RankSystem/releases/download/1.2.2/RankSystem.phar"
+    sha256: "125e1abb3399bbce902f3cfa38c2288b4d9615a79651657a3d6d7cff7307c293"
+  ScoreHud:
+    version: "8.0.0"
+    scope: [lobby, roleplay]
+    source: "https://plugins.vanillamine.com/get/ScoreHud"
+    sha256: "95e9a27f80936b4c7a2d52b30338038cddb882e2496d2f526acf10ae9f13c6f5"
+  BadWordBlocker:
+    version: "2.0.4"
+    scope: [lobby, roleplay]
+    source: "https://plugins.vanillamine.com/get/BadWordBlocker"
+    sha256: "33147786d00439a1af3de625b55616a4872c80ceda7a547a4958899d21d3a047"
+  BanSystem:
+    version: "3.2.0"
+    scope: [lobby, roleplay]
+    source: "https://plugins.vanillamine.com/get/BanSystem"
+    sha256: "c4e76f84fda1f6a84f8acb4cc5fbd41753a02dc8ad4680e9a0e4cb02e270bd91"
+    purpose: "Staff tools only; network-wide bans, mutes and warnings are handled by NetworkSuite shared moderation storage."
+  FloatingText:
+    version: "1.0.0"
+    scope: [lobby, roleplay]
+    source: "https://plugins.vanillamine.com/get/FloatingText"
+    sha256: "6fa940fbd1a262fe35d0817b5d2c248dd83aff1a18c420169f295830d37eaacb"
+  ClaimAndProtect:
+    version: "1.0.1"
+    scope: [roleplay]
+    source: "https://plugins.vanillamine.com/get/ClaimAndProtect"
+    sha256: "12ab64d02827c1484508e450ea21b83643b6168110f6316a0a98c4a07fabc812"
