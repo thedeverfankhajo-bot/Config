@@ -184,7 +184,7 @@ BanSystem's own ban, mute and warning modules are deliberately disabled. Those m
 
 ## Worlds and maps
 
-PocketMine generates a clean default world for each backend. MultiWorld is installed on Roleplay for creating and managing additional worlds. **No custom-built Lobby or Roleplay map is bundled** because no map was provided. Import your own licensed worlds or create them with MultiWorld.
+PocketMine generates a clean default world for each backend. MultiWorld 2.1.2 is installed on Roleplay for world management and custom generators. The Admin rank (and inherited Owner rank) receives the plugin's explicit world-management permissions through RankSystem. Useful console/player commands include `/mw list`, `/mw create`, `/mw load`, `/mw setspawn`, `/mw teleport` and `/mw unload`; see the [upstream MultiWorld project](https://github.com/CzechPMDevs/MultiWorld) for exact arguments and generator options. **No custom-built Lobby or Roleplay map is bundled** because no map was provided. Import your own licensed worlds or create them with MultiWorld.
 
 PocketMine-compatible software is not the official Vanilla Bedrock Dedicated Server. Some Vanilla mechanics, such as full redstone behavior and complete mob AI, are not implemented.
 
