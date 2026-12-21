@@ -254,6 +254,10 @@ final class NetworkSuite extends PluginBase implements Listener{
             $event->setCancelled();
             return;
         }
+        if($this->mode === "lobby" && !$this->isAuthenticated($event->getPlayer())){
+            $event->setCancelled();
+            return;
+        }
         if($this->mode !== "roleplay"){
             return;
         }
