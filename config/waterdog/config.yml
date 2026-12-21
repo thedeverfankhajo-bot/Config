@@ -1,5 +1,6 @@
 # WaterdogPE proxy configuration.
-# Public ports: TCP 19132, UDP 19132 and UDP 19135. Keep backend ports private.
+# Public ports: TCP 19132 (NetherNet signaling), UDP 19132 (RakNet), UDP 19135 (NetherNet media).
+# Lobby and Roleplay backends must stay bound to 127.0.0.1 and must not be internet-exposed.
 servers:
   lobby:
     address: 127.0.0.1:19133
@@ -13,7 +14,6 @@ listener:
   priorities:
     - lobby
   host: 0.0.0.0:19132
-  transport: both
   max_players: 60
   forced_hosts: {}
 
@@ -52,14 +52,20 @@ force_server_packs: false
 pack_cache_size: 16
 default_idle_threads: -1
 
+# Current WaterdogPE NetherNet schema (not the retired signaling.webrtc_port schema).
 nethernet:
-  # Dedicated UDP media port. Must not overlap the RakNet listener or backend ports.
-  webrtc_port: 19135
-  # Waterdog creates the identity key on first boot and keeps it for returning clients.
+  enabled: true
+  signaling_mode: builtin
+  # 0 mirrors the public listener TCP port (19132).
+  signaling_port: 0
+  # Fixed UDP media port. Open this on the VPS firewall.
+  udp_port: 19135
+  advertise_addresses: []
+  ice_servers: []
   identity_file: nethernet/identity.pem
-  signaling:
-    mode: builtin
-    # Empty until start-network.sh sets the public IP of the destination VPS.
-    advertise_addresses: []
-    stun_discovery: true
-    trusted_proxies: []
+  identity_domain: ""
+  trusted_proxies: []
+  proxy_protocol: false
+  handshake_timeout: 30
+  transport_memory: 300
+  max_connections: 0
