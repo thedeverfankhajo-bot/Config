@@ -15,6 +15,11 @@ for node in lobby roleplay; do
 done
 [[ -x "$ROOT/proxy/start.sh" ]] || { echo "Missing $ROOT/proxy/start.sh; run install.sh first." >&2; exit 1; }
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -x "$SCRIPT_DIR/configure-nethernet-ip.sh" ]]; then
+  bash "$SCRIPT_DIR/configure-nethernet-ip.sh" "$ROOT"
+fi
+
 if tmux has-session -t bedrock-network 2>/dev/null; then
   echo "A tmux session named bedrock-network is already running."
   echo "Attach with: tmux attach -t bedrock-network"
