@@ -71,11 +71,35 @@ allow-flight=false
     Download-Verified "https://plugins.vanillamine.com/get/WDPEPMTransfer" (Join-Path $plugins "WDPEPMTransfer.phar") "256490f35d01930ce7a0c2f71e736de3fa00684c3ee9358fbc9df61315f128d1"
     if ($Name -eq "roleplay") { Download-Verified "https://plugins.vanillamine.com/get/MultiWorld" (Join-Path $plugins "MultiWorld.phar") "6292a9fb112474a3a1b86ae2146dc63532dad9b2d89a0e31a2d2d19b3cc993e7" }
 }
+
+function Initialize-Backend([string]$Name) {
+    $node = Join-Path $Root $Name
+    $php = Join-Path $node "bin\php\php.exe"
+    if (-not (Test-Path -LiteralPath $php -PathType Leaf)) {
+        $found = Get-ChildItem -Path $node -Filter php.exe -File -Recurse | Select-Object -First 1
+        if (-not $found) { throw "Could not find bundled PHP for $Name." }
+        $php = $found.FullName
+    }
+    $log = Join-Path $node "bootstrap.log"
+    $errorLog = Join-Path $node "bootstrap-error.log"
+    $command = 'echo stop | "' + $php + '" "PocketMine-MP.phar" --no-wizard'
+    Write-Host "Generating $Name PocketMine config and initial world..."
+    Start-Process -FilePath "cmd.exe" -ArgumentList @("/d", "/c", $command) -WorkingDirectory $node -Wait -PassThru -RedirectStandardOutput $log -RedirectStandardError $errorLog | Out-Null
+    $output = if (Test-Path -LiteralPath $log) { [IO.File]::ReadAllText($log) } else { "" }
+    if (-not (Test-Path -LiteralPath (Join-Path $node "pocketmine.yml")) -or $output -notmatch 'Done \(') {
+        $errors = if (Test-Path -LiteralPath $errorLog) { [IO.File]::ReadAllText($errorLog) } else { "" }
+        throw ("PocketMine bootstrap failed for " + $Name + ". Output: " + $output + [Environment]::NewLine + "Errors: " + $errors)
+    }
+    Remove-Item -LiteralPath $log, $errorLog -Force -ErrorAction SilentlyContinue
+}
+
 Require-Java
 [IO.Directory]::CreateDirectory($Root) | Out-Null
 Write-Host "Installing API 5-compatible PocketMine backends (Axolotl-PM 5.53.0) ..."
 Install-Backend "lobby" 19133 "Bedrock Network | Lobby" 2 0
 Install-Backend "roleplay" 19134 "Bedrock Network | Roleplay" 0 1
+Initialize-Backend "lobby"
+Initialize-Backend "roleplay"
 $proxyDir = Join-Path $Root "proxy"
 New-Item -ItemType Directory -Force -Path $proxyDir | Out-Null
 $release = Invoke-RestMethod -Uri "https://api.github.com/repos/WaterdogPE/WaterdogPE/releases/latest"
@@ -95,6 +119,7 @@ New-Item -ItemType Directory -Force -Path $scriptsDir | Out-Null
 Copy-Item (Join-Path $PSScriptRoot "start-network.ps1") $scriptsDir -Force
 Copy-Item (Join-Path $PSScriptRoot "set-xbox-auth.ps1") $scriptsDir -Force
 Copy-Item (Join-Path $PSScriptRoot "configure-nethernet-ip.ps1") $scriptsDir -Force
+& (Join-Path $scriptsDir "set-xbox-auth.ps1") -Root $Root
 $startHere = @"
 BEDROCK NETWORK - WINDOWS VPS
 =============================
@@ -105,7 +130,7 @@ BEDROCK NETWORK - WINDOWS VPS
    powershell -ExecutionPolicy Bypass -File "$Root\scripts\set-xbox-auth.ps1" -Root "$Root" -Enabled
    Disable again by omitting -Enabled.
 5) Connect Bedrock clients to the VPS public IP on port 19132.
-The first start generates PocketMine worlds and default config files.
+PocketMine worlds and default config files are generated during installation.
 Stop each server cleanly by typing stop in its console window.
 Offline mode cannot verify ownership of a Gamertag before first registration.
 "@
