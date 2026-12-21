@@ -254,10 +254,6 @@ final class NetworkSuite extends PluginBase implements Listener{
             $event->setCancelled();
             return;
         }
-        if($this->mode === "lobby" && !$this->isAuthenticated($event->getPlayer())){
-            $event->setCancelled();
-            return;
-        }
         if($this->mode !== "roleplay"){
             return;
         }
@@ -269,6 +265,10 @@ final class NetworkSuite extends PluginBase implements Listener{
     }
 
     public function onBlockPlace(BlockPlaceEvent $event) : void{
+        if($this->mode === "lobby" && !$this->isAuthenticated($event->getPlayer())){
+            $event->setCancelled();
+            return;
+        }
         if($this->mode !== "roleplay"){
             return;
         }
@@ -511,13 +511,13 @@ final class NetworkSuite extends PluginBase implements Listener{
             return true;
         }
 
-        if($name === "me" || $name === "do"){
+        if($name === "rpme" || $name === "do"){
             $message = trim(implode(" ", $args));
             if($message === ""){
                 $player->sendMessage("§eUsage: /" . $name . " <text>");
                 return true;
             }
-            $verb = $name === "me" ? "§d* " . $player->getName() . " " : "§7[DO] ";
+            $verb = $name === "rpme" ? "§d* " . $player->getName() . " " : "§7[DO] ";
             $this->broadcastLocal($player, $verb . $message);
             return true;
         }
@@ -534,7 +534,7 @@ final class NetworkSuite extends PluginBase implements Listener{
             $player->sendMessage("§f1. احترام به بازیکنان و حفظ نقش.");
             $player->sendMessage("§f2. متاگیم و پاورگیم ممنوع است.");
             $player->sendMessage("§f3. کلاهبرداری، توهین و اسپم ممنوع است.");
-            $player->sendMessage("§f4. از /me و /do برای کنش و توصیف صحنه استفاده کن.");
+            $player->sendMessage("§f4. از /rpme و /do برای کنش و توصیف صحنه استفاده کن.");
             return true;
         }
         return false;
