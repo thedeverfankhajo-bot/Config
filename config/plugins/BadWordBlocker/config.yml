@@ -1,0 +1,27 @@
+language: "en"
+autodetectlanguage: true
+badwords:
+  - "fuck"
+  - "shit"
+  - "bitch"
+  - "asshole"
+  - "motherfucker"
+  - "fck"
+  - "sht"
+  - "khar"
+  - "kos"
+  - "kir"
+  - "jende"
+  - "madarjende"
+ignorespaces: true
+check_signs: true
+showblocked: false
+waitingtime: 2
+uppercasepercentage: 0.75
+minimumchars: 3
+filter_web_addresses: true
+violations:
+  kick: 0
+  ban: 0
+  resetafterkick: true
+send_bypassed_message: true
