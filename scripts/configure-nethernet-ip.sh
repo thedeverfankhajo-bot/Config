@@ -12,7 +12,7 @@ fi
 
 if [[ -z "$PUBLIC_IP" ]]; then
   echo "WARNING: Could not auto-detect a public IP address."
-  echo "Set PUBLIC_IP and rerun, or edit nethernet.advertise_addresses in $CONFIG."
+  echo "Set PUBLIC_IP and rerun, or edit nethernet.signaling.advertise_addresses in $CONFIG."
   echo "Example: PUBLIC_IP=198.51.100.10 bash $0 \"$ROOT\""
   exit 0
 fi
